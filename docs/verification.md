@@ -1,5 +1,35 @@
 # Verification status
 
+## Branch `blocky-3d-game`: 3D runner and island (2026-12-08)
+
+Verified commit: `7207d1f6a8e6cf7a909005ccc34eb42477274efe`. Later commits on the branch change only docs. Not merged to `main`.
+
+[Android CI run 47972168680](https://github.com/TJ-90/undu-anki/actions/runs/47972168680) (manual dispatch, AnkiDroid provider gate on, Android 15 emulator, synthetic data). All 3 jobs pass:
+
+| Check | Result |
+|---|---|
+| Runner rules in `sim.js` under node (11 tests), Kotlin unit tests, `lintDebug`, `lintRelease`, `assembleDebug` | pass |
+| Emulator suite without AnkiDroid: demo flow, live mode refuses without AnkiDroid, save migration, progress and island persistence, card screening, all with the new home and question screens | pass |
+| `GameRenderTest`: home, runner and island pages load inside the app from bundled assets and report through the bridge | loaded and reported; **ends skipped**, see below |
+| AnkiDroid 2.25.3 provider gate and `revlog` check (eases 1, 2, 3, 4, 3, 1) | pass |
+| End-to-end live flow through the restyled screens (connect, choose deck, study 3 cards, earn mission), then `revlog`: three Good reviews | pass |
+
+Debug artifact `mischief-island-debug-7207d1f`: `app-debug.apk`, SHA-256 `348ee0319f7405d112149dff086d4f34b3cdb98f5169b90a032cd36d97a20561` (downloaded file matched `SHA256SUMS`). Disposable build, not the family app.
+
+**3D drawing inside the app is not proven.** The Actions emulator has a software GPU and its WebView (Chrome 124) answers "WebGL is not available" (measured in [run 47968924755](https://github.com/TJ-90/undu-anki/actions/runs/47968924755); turning WebView's GPU blocklist off left the emulator with no test finishing in 19 minutes). On that emulator the pages show the no-graphics card with a Home button, and `GameRenderTest` marks itself skipped. On a phone the same test requires all three scenes to draw.
+
+What was looked at instead: the same page in desktop Chromium, frame by frame, for the run, jump, slide, bump, win, loss, tutorial, pause, result card, island, shop and tablet layout. Desktop Chromium and Android WebView share a rendering engine but not a GPU driver, so this is strong evidence of the look and weak evidence of phone behaviour.
+
+Still to check on a real phone or tablet before a child uses this build:
+
+- The three scenes draw (home island, runner, island) and the runner holds at least 30 fps for a full 60 second run.
+- Swipes and the on-screen buttons feel right; sound and vibration work and their parent switches turn them off.
+- A device whose WebView has no WebGL cannot play the runner at all. There is no second renderer. Earned tickets stay saved.
+
+An independent reviewer read the change before the last fixes: reward settlement, the WebView boundary, the rules port and the live review path were found sound; the robustness points it raised are fixed in `cf1974a`.
+
+## Branch `actions-demo-build`: live study (2026-11-07)
+
 Last verified commit: `de14a4feea474a0d97f28e1821590f649afd8bb6` on branch `actions-demo-build`. Later commits may change only docs. Table = evidence for that commit. All CI checks ran in GitHub Actions on Android 15 emulator (x86_64), synthetic data only.
 
 [Android CI run 42345222879](https://github.com/TJ-90/undu-anki/actions/runs/42345222879) (manual dispatch, AnkiDroid provider gate on). All 3 jobs pass:
