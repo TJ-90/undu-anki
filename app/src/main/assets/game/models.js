@@ -200,6 +200,16 @@ var Models = (function () {
     b.at(0, -0.9, 0).cyl(5.2, 5.9, 0.9, 12, C.sandDark, C.sand).pop();
     b.at(0, 0, 0).cyl(4.75, 4.6, 0.32, 12, C.grassDark, C.grass).pop();
     b.at(-0.4, 0.32, -2.1).cyl(2.1, 1.95, 0.3, 10, C.grassDark, C.grassDark).pop();
+    // Lawn texture: lighter patches, rim bushes and a few flowers, all clear of the six plots.
+    [[0.4, 0.4, 1.3], [-2.2, -2.6, 0.9], [3.6, 0.4, 0.7], [-3.6, 1.4, 0.8], [1.4, 3.6, 0.8], [-0.9, 3.5, 0.6], [3.4, -2.9, 0.6]].forEach(function (p) {
+      b.at(p[0], 0.32, p[1]).cyl(p[2], p[2], 0.02, 9, 0x8FE36A, 0x8FE36A).pop();
+    });
+    [[-3.9, -1.9, 0.9], [-3.3, 3.0, 0.7], [0.2, 4.1, 0.6], [3.9, -2.4, 0.8], [-1.8, -3.9, 0.7]].forEach(function (p) {
+      b.at(p[0], 0.32, p[1], 0, p[0], 0, p[2]).box(0.8, 0.5, 0.75, C.leaf).box(0.5, 0.36, 0.5, C.leafLight, 0.24, 0.36, 0.05).box(0.12, 0.12, 0.12, C.pink, 0.26, 0.72, 0.1, 1).pop();
+    });
+    [[1.0, -0.9, C.pink], [-0.9, 0.5, C.yellow], [2.9, 2.9, C.white], [-2.9, 0.9, C.purple], [0.9, 1.2, C.yellow]].forEach(function (p) {
+      b.box(0.05, 0.18, 0.05, C.leafDark, p[0], 0.32, p[1]).box(0.14, 0.1, 0.14, p[2], p[0], 0.5, p[1], 1);
+    });
     // Dock reaching out over the water.
     for (var i = 0; i < 7; i++) b.box(0.44, 0.1, 1.3, i & 1 ? C.plank : C.wood, 4.3 + i * 0.5, 0.12, 2.1);
     [[4.4, 1.5], [4.4, 2.7], [7.2, 1.5], [7.2, 2.7]].forEach(function (p) { b.box(0.18, 1.5, 0.18, C.woodDark, p[0], -0.9, p[1]); });

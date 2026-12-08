@@ -89,7 +89,7 @@ svg { display: block; }
 #island-title { font-size: 24px; font-weight: 700; color: var(--white); -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; }
 #wallet { font-size: 24px; color: #8a5200; min-width: 84px; justify-content: center; }
 #wallet.pop { animation: pop .32s ease-out; }
-#island-msg { position: absolute; left: 50%; top: calc(var(--top) + 58px); transform: translateX(-50%); max-width: 88vw; padding: 7px 18px; border-radius: 18px;
+#island-msg { position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; top: calc(var(--top) + 58px); max-width: 88vw; padding: 7px 18px; border-radius: 18px;
   background: rgba(35, 70, 107, .84); color: var(--white); font-size: 17px; font-weight: 500; text-align: center; pointer-events: none; }
 #slot-labels { position: absolute; inset: 0; pointer-events: none; }
 .slot { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; background: var(--white); color: var(--ink);
@@ -97,7 +97,7 @@ svg { display: block; }
 .slot.show { opacity: 1; transform: none; animation: bob 1s ease-in-out infinite; }
 @keyframes bob { 50% { margin-top: -27px; } }
 #tray { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 0 var(--bottom); display: flex; flex-direction: column; align-items: center; gap: 10px; }
-#shop { display: flex; gap: 10px; width: 100%; padding: 4px 14px 6px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; }
+#shop { display: flex; gap: 10px; max-width: 100%; padding: 4px 14px 6px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; }
 #shop::-webkit-scrollbar { display: none; }
 .item { flex: none; width: 104px; padding: 6px 6px 9px; border-radius: 22px; background: var(--white); box-shadow: 0 5px 0 var(--shadow); text-align: center; position: relative; }
 .item img { width: 84px; height: 84px; display: block; margin: 0 auto; border-radius: 16px; background: linear-gradient(#cdefff, #eafaff); }
