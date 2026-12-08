@@ -33,8 +33,12 @@ class GameDatabase(context: Context, demo: Boolean = false, databaseName: String
             db.execSQL("ALTER TABLE attempts ADD COLUMN ord INTEGER NOT NULL DEFAULT -1")
             version = 2
         }
+        if (version == 2 && newVersion >= 3) {
+            IslandRepository.upgradeToManyIslands(db)
+            version = 3
+        }
         if (version != newVersion) throw IllegalStateException("No migration from schema $oldVersion to $newVersion")
     }
 
-    companion object { const val VERSION = 2 }
+    companion object { const val VERSION = 3 }
 }

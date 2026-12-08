@@ -38,6 +38,27 @@ data class GameConfig(
 
 data class RunOutcome(val settled: Boolean, val reward: Int, val rescued: Boolean)
 
+/**
+ * What the page is told about the islands, shaped as `view` in the page's `hostrules.js`: the first five
+ * fields describe the island she is on, the rest what she wears and where she can sail.
+ */
+internal fun islandView(save: IslandSave): JSONObject {
+    val here = ItemCatalog.island(save.current) ?: ItemCatalog.islands.first()
+    fun priced(items: List<Item>) = JSONArray().apply {
+        items.forEach { put(JSONObject().put("id", it.id).put("label", it.label).put("price", it.price)) }
+    }
+    val placements = JSONObject()
+    save.spots(here.id).forEach { (slot, item) -> placements.put(slot.toString(), item) }
+    val islands = JSONArray()
+    ItemCatalog.islands.forEach {
+        islands.put(JSONObject().put("id", it.id).put("label", it.label).put("unlocked", it.id in save.open)
+            .put("rescued", it.id in save.rescued).put("placed", save.spots(it.id).size).put("spots", ItemCatalog.SPOTS))
+    }
+    return JSONObject().put("stars", save.stars).put("rescued", here.id in save.rescued).put("owned", JSONArray(save.owned.toList()))
+        .put("placements", placements).put("catalog", priced(here.decorations)).put("current", here.id).put("outfit", save.outfit)
+        .put("outfits", priced(ItemCatalog.outfits)).put("islands", islands)
+}
+
 /** The page reports what happened; rewards and navigation are decided by the owner. */
 interface GameListener {
     /** Called off the main thread, once per run. */
@@ -150,19 +171,21 @@ class GameView(
             main.post { if (!destroyed) performHapticFeedback(if (kind == "bump") HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.VIRTUAL_KEY) }
         }
 
-        @JavascriptInterface fun islandState(): String {
-            val state = island.snapshot()
-            val placements = JSONObject()
-            state.placements.forEach { (slot, item) -> placements.put(slot.toString(), item) }
-            val catalog = JSONArray()
-            ItemCatalog.items.forEach { catalog.put(JSONObject().put("id", it.id).put("label", it.label).put("price", it.price)) }
-            return JSONObject().put("stars", state.stars).put("rescued", state.rescued).put("owned", JSONArray(state.owned.toList()))
-                .put("placements", placements).put("catalog", catalog).toString()
-        }
-
+        @JavascriptInterface fun islandState(): String = islandView(island.snapshot()).toString()
         @JavascriptInterface fun buy(item: String): Boolean = island.buy(item)
         @JavascriptInterface fun place(item: String, slot: Int): Boolean = island.place(item, slot)
         @JavascriptInterface fun unplace(slot: Int): Boolean = island.unplace(slot)
+        @JavascriptInterface fun wear(outfit: String): Boolean = island.wear(outfit)
+
+        /** Once she has sailed, the owner opens the island scene again on the other island; this page ends there. */
+        @JavascriptInterface fun travel(to: String): Boolean {
+            val left = island.travel(to)
+            if (left) main.post { if (!destroyed) listener.visitIsland() }
+            return left
+        }
+
+        @JavascriptInterface fun bestScore(): Int = island.bestScore()
+        @JavascriptInterface fun recordScore(score: Int) { island.recordScore(score) }
     }
 
     private companion object {

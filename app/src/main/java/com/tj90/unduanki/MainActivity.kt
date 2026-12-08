@@ -38,7 +38,7 @@ import com.tj90.unduanki.data.ProgressRepository
 import com.tj90.unduanki.game.GameConfig
 import com.tj90.unduanki.game.GameListener
 import com.tj90.unduanki.game.GameView
-import com.tj90.unduanki.game.RewardService
+import com.tj90.unduanki.game.IslandSave
 import com.tj90.unduanki.game.RunOutcome
 import com.tj90.unduanki.game.RunnerDifficulty
 import com.tj90.unduanki.game.RunnerMode
@@ -68,7 +68,7 @@ class MainActivity : Activity() {
     private var game: GameView? = null
     /** The island shown on the home screen; kept between visits and rebuilt when the island changes. */
     private var hero: GameView? = null
-    private var heroState: IslandRepository.Snapshot? = null
+    private var heroState: IslandSave? = null
     private val modePrefs by lazy { getSharedPreferences("app-mode", MODE_PRIVATE) }
     private val prefs by lazy { getSharedPreferences(if (live) "live-settings" else "demo-settings", MODE_PRIVATE) }
     private val settings by lazy { LiveSettings(getSharedPreferences("live-connection", MODE_PRIVATE)) }
@@ -594,10 +594,8 @@ class MainActivity : Activity() {
             override fun runFinished(won: Boolean, stars: Int): RunOutcome {
                 if (mode == RunnerMode.TUTORIAL && won) prefs.edit().putBoolean("tutorial-completed", true).apply()
                 if (mode != RunnerMode.MISSION || ticket == null) return RunOutcome(false, 0, false)
-                val collected = stars.coerceIn(0, RewardService.MAX_COLLECTED_STARS)
-                val firstRescue = !island.snapshot().rescued
-                val settled = island.settle(ticket.id, collected, won, false)
-                return RunOutcome(settled, if (settled) RewardService.COMPLETION_STARS + collected else 0, settled && firstRescue)
+                val paid = island.settle(ticket.id, stars.coerceAtLeast(0), won, false)
+                return RunOutcome(paid != null, paid?.reward ?: 0, paid?.rescued ?: false)
             }
             override fun retry() { run(mode, ticket) }
             override fun home() { this@MainActivity.home() }
@@ -608,7 +606,11 @@ class MainActivity : Activity() {
     private fun showIsland() {
         play(GameConfig(scene = "island", sound = prefs.getBoolean("sound", true), haptics = prefs.getBoolean("haptics", true),
             reducedMotion = reducedMotion(), demo = !live, title = if (live) "My island" else "Demo island"),
-            object : GameListener { override fun home() { this@MainActivity.home() } })
+            object : GameListener {
+                override fun home() { this@MainActivity.home() }
+                // Asked for by the page once she has sailed: the same screen again, now on the other island.
+                override fun visitIsland() { showIsland() }
+            })
     }
 
     private companion object {
