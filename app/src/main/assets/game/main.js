@@ -47,7 +47,8 @@
   Sfx.setEnabled(config.sound);
   var canvas = document.getElementById('view'), renderer;
   try { renderer = new G3.Renderer(canvas); } catch (e) {
-    document.getElementById('fallback').hidden = false;
+    // The home screen backdrop fails quietly: the menu below it still works.
+    document.getElementById('fallback').hidden = config.scene === 'backdrop';
     raw.ready(false);
     return;
   }

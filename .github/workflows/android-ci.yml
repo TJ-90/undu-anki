@@ -29,6 +29,8 @@ jobs:
         with:
           packages: "platform-tools platforms;android-35 build-tools;35.0.0"
       - uses: gradle/actions/setup-gradle@017a9effdb900e5b5b2fddfb590a105619dca3c3 # v4.4.2
+      - name: Runner rule tests
+        run: node --test app/src/test/js/*.test.js
       - run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:lintRelease :app:assembleDebug
       - name: Collect debug artifact
         run: |
@@ -72,12 +74,14 @@ jobs:
         with:
           api-level: 35
           arch: x86_64
-          script: ./gradlew :app:connectedDebugAndroidTest
+          script: ./gradlew :app:connectedDebugAndroidTest; status=$?; adb pull /data/local/tmp/mi-shots game-screenshots || true; exit $status
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: instrumentation-reports-${{ github.run_id }}
-          path: app/build/reports/androidTests/
+          path: |
+            app/build/reports/androidTests/
+            game-screenshots/
           if-no-files-found: warn
   anki-provider-gate:
     if: github.event_name == 'workflow_dispatch' && inputs.anki_provider_gate

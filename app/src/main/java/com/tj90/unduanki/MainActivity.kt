@@ -3,14 +3,21 @@ package com.tj90.unduanki
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.text.Html
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -28,12 +35,14 @@ import com.tj90.unduanki.anki.MappedCard
 import com.tj90.unduanki.anki.Rating
 import com.tj90.unduanki.data.GameDatabase
 import com.tj90.unduanki.data.ProgressRepository
-import com.tj90.unduanki.game.runner.RunnerDifficulty
-import com.tj90.unduanki.game.runner.RunnerMode
-import com.tj90.unduanki.game.runner.RunnerScreen
-import com.tj90.unduanki.game.runner.RunnerStatus
+import com.tj90.unduanki.game.GameConfig
+import com.tj90.unduanki.game.GameListener
+import com.tj90.unduanki.game.GameView
+import com.tj90.unduanki.game.RewardService
+import com.tj90.unduanki.game.RunOutcome
+import com.tj90.unduanki.game.RunnerDifficulty
+import com.tj90.unduanki.game.RunnerMode
 import com.tj90.unduanki.island.IslandRepository
-import com.tj90.unduanki.island.IslandScreen
 import com.tj90.unduanki.study.ForegroundClock
 import com.tj90.unduanki.study.LiveSettings
 import com.tj90.unduanki.study.PersistentRecoveryStore
@@ -42,6 +51,7 @@ import com.tj90.unduanki.study.RecoveryOutcome
 import com.tj90.unduanki.study.ReviewRecovery
 import com.tj90.unduanki.study.ReviewSubmissionCoordinator
 import com.tj90.unduanki.study.SubmissionResult
+import com.tj90.unduanki.ui.Style
 import java.util.UUID
 import java.util.concurrent.Executors
 
@@ -54,7 +64,11 @@ class MainActivity : Activity() {
     private lateinit var database: GameDatabase
     private lateinit var progress: ProgressRepository
     private lateinit var island: IslandRepository
-    private var runner: RunnerScreen? = null
+    /** The runner or island on screen, if any. */
+    private var game: GameView? = null
+    /** The island shown on the home screen; kept between visits and rebuilt when the island changes. */
+    private var hero: GameView? = null
+    private var heroState: IslandRepository.Snapshot? = null
     private val modePrefs by lazy { getSharedPreferences("app-mode", MODE_PRIVATE) }
     private val prefs by lazy { getSharedPreferences(if (live) "live-settings" else "demo-settings", MODE_PRIVATE) }
     private val settings by lazy { LiveSettings(getSharedPreferences("live-connection", MODE_PRIVATE)) }
@@ -70,6 +84,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.setBackgroundDrawable(Style.sky())
         live = modePrefs.getBoolean("live", false)
         database = GameDatabase(this, demo = !live)
         progress = ProgressRepository(database)
@@ -78,14 +93,14 @@ class MainActivity : Activity() {
         // Live records may describe a real AnkiDroid write and are only ever resolved by recovery or a parent.
         if (!live) progress.unresolvedAttempts().forEach { progress.abandonUnresolved(it.id) }
         home()
-        if (live) recoverInterruptedReviews { if (runner == null) home() }
+        if (live) recoverInterruptedReviews { if (game == null) home() }
     }
 
-    override fun onResume() { super.onResume(); clock.resume() }
-    override fun onPause() { clock.pause(); runner?.pauseGame(); super.onPause() }
-    override fun onDestroy() { io.shutdown(); database.close(); super.onDestroy() }
+    override fun onResume() { super.onResume(); clock.resume(); game?.resume(); hero?.resume() }
+    override fun onPause() { clock.pause(); game?.pause(); hero?.pause(); super.onPause() }
+    override fun onDestroy() { game?.destroy(); hero?.destroy(); io.shutdown(); database.close(); super.onDestroy() }
     @Deprecated("Deprecated in Android")
-    override fun onBackPressed() { runner?.pauseGame(); home() }
+    override fun onBackPressed() { home() }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
@@ -94,27 +109,47 @@ class MainActivity : Activity() {
 
     // ---- shared UI helpers -------------------------------------------------------------------
 
-    private fun layout(title: String): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        val pad = (16 * resources.displayMetrics.density).toInt()
-        setPadding(pad, pad, pad, pad)
-        addView(TextView(context).apply { text = title; textSize = 24f })
-        addView(TextView(context).apply {
-            text = if (live) "Your AnkiDroid deck · answers you give here are saved in AnkiDroid."
-            else "DEMO · Sample questions and a separate island save. Real AnkiDroid study is off in demo mode; a parent can turn it on in settings."
-            textSize = 16f
-        })
+    private fun modeNote() = Style.text(this,
+        if (live) "Your AnkiDroid deck · answers you give here are saved in AnkiDroid."
+        else "DEMO · Sample questions and a separate island save. Real AnkiDroid study is off in demo mode; a parent can turn it on in settings.",
+        14f, 500, Style.INK_SOFT)
+
+    private fun layout(title: String): LinearLayout = Style.column(this).apply {
+        addView(Style.text(context, title, 28f, 700, Style.INK))
+        addView(modeNote())
     }
 
-    private fun button(parent: LinearLayout, label: String, action: () -> Unit): Button =
-        Button(this).apply { text = label; setOnClickListener { action() } }.also { parent.addView(it) }
+    private fun button(parent: LinearLayout, label: String, kind: Style.Kind = Style.Kind.PLAIN, action: () -> Unit): Button =
+        Style.button(this, label, kind).apply { setOnClickListener { action() } }.also { parent.addView(it) }
 
     private fun body(parent: LinearLayout, text: String, size: Float = 18f) {
-        parent.addView(TextView(this).apply { this.text = text; textSize = size; setPadding(0, 12, 0, 12) })
+        parent.addView(Style.text(this, text, size, 500, Style.INK).apply { setPadding(0, 12, 0, 12) })
     }
 
-    private fun show(content: View) { runner = null; setContentView(content) }
-    private fun scroll(content: View) = ScrollView(this).apply { addView(content) }
+    /** Replaces the screen. A game that is no longer shown is destroyed; the home island is kept. */
+    private fun show(content: View, playing: GameView? = null) {
+        game?.let { if (it !== playing) it.destroy() }
+        game = playing
+        immersive(playing != null)
+        setContentView(content)
+    }
+
+    private fun scroll(content: View) = ScrollView(this).apply { fitsSystemWindows = true; isFillViewport = true; addView(content) }
+
+    /** Games use the whole screen; other screens keep the system bars. */
+    @Suppress("DEPRECATION")
+    private fun immersive(on: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val controller = window.insetsController ?: return
+            if (on) {
+                controller.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(WindowInsets.Type.systemBars())
+            } else controller.show(WindowInsets.Type.systemBars())
+        } else {
+            window.decorView.systemUiVisibility = if (on) View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY else 0
+        }
+    }
 
     private fun info(title: String, message: String) {
         val root = layout(title)
@@ -137,23 +172,44 @@ class MainActivity : Activity() {
     private fun tutorialDone() = prefs.getBoolean("tutorial-completed", false) ||
         (live && getSharedPreferences("demo-settings", MODE_PRIVATE).getBoolean("tutorial-completed", false))
 
+    /** The child's island, turning slowly above the menu. Reused until the island itself changes. */
+    private fun heroView(): GameView {
+        val state = island.snapshot()
+        hero?.let { old ->
+            (old.parent as? ViewGroup)?.removeView(old)
+            if (heroState == state) return old
+            old.destroy()
+        }
+        return GameView(this, GameConfig(scene = "backdrop", sound = false, haptics = false, reducedMotion = reducedMotion()), island, object : GameListener {})
+            .also { hero = it; heroState = state }
+    }
+
     private fun home() {
-        val root = layout("Mischief Island")
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; fitsSystemWindows = true }
+        val stage = FrameLayout(this)
+        stage.addView(heroView(), FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        stage.addView(Style.text(this, "Mischief Island", 36f, 700, Color.WHITE).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            setShadowLayer(10f, 0f, 5f, Style.INK)
+            setPadding(0, Style.dp(context, 14), 0, 0)
+        }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP))
+        root.addView(stage, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.85f))
+
+        val menu = Style.column(this)
         if (!tutorialDone()) {
-            button(root, "Play the tutorial") { run(RunnerMode.TUTORIAL) }
+            button(menu, "Play the tutorial", Style.Kind.PRIMARY) { run(RunnerMode.TUTORIAL) }
         } else {
             val ticket = ticket()
-            if (ticket != null) button(root, "Continue ${demoTag}mission") { run(RunnerMode.MISSION, ticket) }
-            else if (!live) button(root, "Study sample questions") { study() }
-            else liveStudyEntry(root)
-            button(root, "Practice runner") { run(RunnerMode.PRACTICE) }
-            button(root, "Visit ${demoTag}island") { showIsland() }
-            button(root, "Play tutorial again") { run(RunnerMode.TUTORIAL) }
+            if (ticket != null) button(menu, "Continue ${demoTag}mission", Style.Kind.PRIMARY) { run(RunnerMode.MISSION, ticket) }
+            else if (!live) button(menu, "Study sample questions", Style.Kind.PRIMARY) { study() }
+            else liveStudyEntry(menu)
+            button(menu, "Practice runner") { run(RunnerMode.PRACTICE) }
+            button(menu, "Visit ${demoTag}island") { showIsland() }
+            button(menu, "Play tutorial again") { run(RunnerMode.TUTORIAL) }
         }
-        val parent = TextView(this).apply {
-            text = "Parent settings · press and hold for 3 seconds"
-            textSize = 16f
-            setPadding(0, 24, 0, 24)
+        menu.addView(modeNote().apply { setPadding(0, Style.dp(context, 16), 0, 0) })
+        val parent = Style.text(this, "Parent settings · press and hold for 3 seconds", 15f, 500, Style.INK_SOFT).apply {
+            setPadding(0, Style.dp(context, 18), 0, Style.dp(context, 18))
         }
         val handler = Handler(Looper.getMainLooper())
         val openSettings = Runnable { parentSettings() }
@@ -171,8 +227,10 @@ class MainActivity : Activity() {
                 else -> true
             }
         }
-        root.addView(parent)
-        show(scroll(root))
+        menu.addView(parent)
+        root.addView(ScrollView(this).apply { background = Style.sheet(context); isFillViewport = true; addView(menu) },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.15f))
+        show(root)
     }
 
     private fun liveStudyEntry(root: LinearLayout) {
@@ -180,7 +238,7 @@ class MainActivity : Activity() {
             progress.unresolvedAttempts().isNotEmpty() ->
                 body(root, "Study is paused for now. Please ask a parent to check AnkiDroid.")
             !settings.configured -> body(root, "A parent needs to connect an AnkiDroid deck first.")
-            else -> button(root, "Study a few questions") { liveStudy() }
+            else -> button(root, "Study a few questions", Style.Kind.PRIMARY) { liveStudy() }
         }
     }
 
@@ -204,6 +262,14 @@ class MainActivity : Activity() {
         val buttons = prefs.getBoolean("runner-buttons", true)
         button(root, "Runner buttons: ${if (buttons) "On" else "Off"}") {
             prefs.edit().putBoolean("runner-buttons", !buttons).apply(); parentSettings()
+        }
+        val sound = prefs.getBoolean("sound", true)
+        button(root, "Sound: ${if (sound) "On" else "Off"}") {
+            prefs.edit().putBoolean("sound", !sound).apply(); parentSettings()
+        }
+        val haptics = prefs.getBoolean("haptics", true)
+        button(root, "Vibration: ${if (haptics) "On" else "Off"}") {
+            prefs.edit().putBoolean("haptics", !haptics).apply(); parentSettings()
         }
     }
 
@@ -423,21 +489,35 @@ class MainActivity : Activity() {
 
     private fun html(value: String) = Html.fromHtml(value, Html.FROM_HTML_MODE_COMPACT)
 
+    private val ratingChoices = listOf(
+        Triple("Again · forgot", Rating.AGAIN, Style.Kind.AGAIN), Triple("Hard · remembered with difficulty", Rating.HARD, Style.Kind.HARD),
+        Triple("Good · remembered", Rating.GOOD, Style.Kind.GOOD), Triple("Easy · remembered very easily", Rating.EASY, Style.Kind.EASY)
+    )
+
+    /** Question card with a reveal button; `onReveal` receives the row where the rating buttons go. */
+    private fun questionScreen(title: String, question: CharSequence, answer: CharSequence, onReveal: (LinearLayout) -> Unit, onHome: () -> Unit) {
+        val root = layout(title)
+        val card = Style.card(this)
+        card.addView(Style.text(this, question, 24f, 600, Style.INK))
+        root.addView(card)
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(actions)
+        button(actions, "Reveal answer", Style.Kind.PRIMARY) {
+            actions.removeAllViews()
+            card.addView(Style.text(this, answer, 22f, 600, Style.ANSWER).apply { setPadding(0, Style.dp(context, 14), 0, 0) })
+            onReveal(actions)
+        }
+        button(root, "Home") { onHome() }
+        show(scroll(root))
+    }
+
     private fun presentLive(batch: String, coordinator: ReviewSubmissionCoordinator, ready: Fetched.Ready) {
         val (target, done) = batchProgress(batch)
-        val root = layout("Question ${done + 1} of $target")
-        root.addView(TextView(this).apply { text = html(ready.mapped.questionHtml); textSize = 22f; setPadding(0, 16, 0, 16) })
         clock.start()
-        val reveal = button(root, "Reveal answer") { }
-        reveal.setOnClickListener {
-            root.removeView(reveal)
-            root.addView(TextView(this).apply { text = html(ready.mapped.answerHtml); textSize = 20f; setPadding(0, 16, 0, 16) })
+        questionScreen("Question ${done + 1} of $target", html(ready.mapped.questionHtml), html(ready.mapped.answerHtml), onReveal = { actions ->
             val ratingButtons = mutableListOf<Button>()
-            listOf(
-                "Again · forgot" to Rating.AGAIN, "Hard · remembered with difficulty" to Rating.HARD,
-                "Good · remembered" to Rating.GOOD, "Easy · remembered very easily" to Rating.EASY
-            ).forEach { (label, rating) ->
-                ratingButtons += button(root, label) {
+            ratingChoices.forEach { (label, rating, kind) ->
+                ratingButtons += button(actions, label, kind) {
                     ratingButtons.forEach { it.isEnabled = false }
                     val elapsed = clock.finish()
                     val attempt = UUID.randomUUID().toString()
@@ -445,9 +525,7 @@ class MainActivity : Activity() {
                     background({ coordinator.submit(attempt, batch, ref, ready.card.state, rating, elapsed) }) { afterSubmit(it) }
                 }
             }
-        }
-        button(root, "Home") { clock.finish(); home() }
-        show(scroll(root))
+        }, onHome = { clock.finish(); home() })
     }
 
     private fun afterSubmit(result: Result<SubmissionResult>) {
@@ -487,56 +565,49 @@ class MainActivity : Activity() {
         }
         val index = questions.indices.firstOrNull { (it + 1).toLong() !in answered }
         if (index == null) { progress.finishExhausted(batch); home(); return }
-        val root = layout("Sample question ${answered.size + 1} of ${questions.size}")
-        root.addView(TextView(this).apply { text = questions[index].first; textSize = 22f })
-        button(root, "Reveal answer") {
-            root.addView(TextView(this).apply { text = questions[index].second; textSize = 20f })
-            // Remove reveal so one question can only be answered once per presentation.
-            root.removeViewAt(3)
-            listOf("Again · forgot" to "again", "Hard · remembered with difficulty" to "hard",
-                "Good · remembered" to "good", "Easy · remembered very easily" to "easy").forEach { (label, rating) ->
-                button(root, label) {
+        questionScreen("Sample question ${answered.size + 1} of ${questions.size}", questions[index].first, questions[index].second, onReveal = { actions ->
+            ratingChoices.forEach { (label, rating, kind) ->
+                button(actions, label, kind) {
                     val id = UUID.randomUUID().toString()
-                    progress.recordPending(id, batch, (index + 1).toLong(), 0, (index + 1).toLong(), 0, 0, rating, 0)
+                    progress.recordPending(id, batch, (index + 1).toLong(), 0, (index + 1).toLong(), 0, 0, rating.name.lowercase(), 0)
                     if (progress.confirm(id)) home() else study()
                 }
             }
-        }
-        button(root, "Home") { home() }
-        show(scroll(root))
+        }, onHome = { home() })
+    }
+
+    private fun reducedMotion() = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
+    private fun play(config: GameConfig, listener: GameListener) {
+        val view = GameView(this, config, island, listener)
+        show(view, view)
     }
 
     private fun run(mode: RunnerMode, ticket: Ticket? = null) {
         val difficulty = ticket?.difficulty ?: if (prefs.getBoolean("normal-difficulty", false)) RunnerDifficulty.NORMAL else RunnerDifficulty.EASY
-        val screen = RunnerScreen(this, ticket?.seed ?: System.currentTimeMillis(), difficulty,
-            mode, showButtons = prefs.getBoolean("runner-buttons", true), onFinished = { result ->
-                if (mode == RunnerMode.TUTORIAL && result.status == RunnerStatus.WON)
-                    prefs.edit().putBoolean("tutorial-completed", true).apply()
-                val settled = if (mode == RunnerMode.MISSION && ticket != null)
-                    island.settle(ticket.id, result.stars, result.status == RunnerStatus.WON, false) else false
-                val root = layout(if (result.status == RunnerStatus.WON) "You made it!" else "Good try!")
-                root.addView(TextView(this).apply {
-                    text = if (settled) "${if (live) "Mission" else "Demo mission"} complete! Your island earned ${10 + result.stars.coerceAtMost(20)} stars."
-                    else "No island stars were awarded for this run."
-                })
-                if (result.status != RunnerStatus.WON) button(root, "Try again") { run(mode, ticket) }
-                button(root, "Home") { home() }
-                show(scroll(root))
-            }, onExit = { home() })
-        runner = screen
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(TextView(context).apply { text = if (live) "Mission run" else "DEMO · Sample gameplay only" })
-            addView(screen, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        }
-        setContentView(root)
+        val config = GameConfig(scene = "runner", mode = mode.id, seed = (ticket?.seed ?: System.currentTimeMillis()).toString(),
+            difficulty = difficulty.id, buttons = prefs.getBoolean("runner-buttons", true), sound = prefs.getBoolean("sound", true),
+            haptics = prefs.getBoolean("haptics", true), reducedMotion = reducedMotion(), demo = !live)
+        play(config, object : GameListener {
+            // Only a won mission with an earned ticket can settle; practice and tutorial never reach the island.
+            override fun runFinished(won: Boolean, stars: Int): RunOutcome {
+                if (mode == RunnerMode.TUTORIAL && won) prefs.edit().putBoolean("tutorial-completed", true).apply()
+                if (mode != RunnerMode.MISSION || ticket == null) return RunOutcome(false, 0, false)
+                val collected = stars.coerceIn(0, RewardService.MAX_COLLECTED_STARS)
+                val firstRescue = !island.snapshot().rescued
+                val settled = island.settle(ticket.id, collected, won, false)
+                return RunOutcome(settled, if (settled) RewardService.COMPLETION_STARS + collected else 0, settled && firstRescue)
+            }
+            override fun retry() { run(mode, ticket) }
+            override fun home() { this@MainActivity.home() }
+            override fun visitIsland() { showIsland() }
+        })
     }
 
     private fun showIsland() {
-        val root = layout(if (live) "My island" else "Demo island")
-        root.addView(IslandScreen(this, island), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        button(root, "Home") { home() }
-        show(scroll(root))
+        play(GameConfig(scene = "island", sound = prefs.getBoolean("sound", true), haptics = prefs.getBoolean("haptics", true),
+            reducedMotion = reducedMotion(), demo = !live, title = if (live) "My island" else "Demo island"),
+            object : GameListener { override fun home() { this@MainActivity.home() } })
     }
 
     private companion object {
