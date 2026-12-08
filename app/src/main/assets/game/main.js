@@ -42,8 +42,11 @@
     runFinished: function (won, stars) { return JSON.parse(raw.runFinished(won, stars)); },
     retry: function () { raw.retry(); }, home: function () { raw.home(); }, island: function () { raw.island(); },
     haptic: function (kind) { raw.haptic(kind); },
-    // Older hosts keep no score: the page then shows no best and saves nothing.
-    best: function () { return typeof raw.bestScore === 'function' ? +raw.bestScore() || 0 : 0; },
+    // null when the host keeps no score (older app builds): the page then shows no best and claims no record.
+    best: function () {
+      if (typeof raw.bestScore !== 'function') return null;
+      try { var n = +raw.bestScore(); return isFinite(n) && n >= 0 ? n : null; } catch (e) { return null; }
+    },
     recordScore: function (score) { if (typeof raw.recordScore === 'function') raw.recordScore(score); },
     islandState: function () { return JSON.parse(raw.islandState()); },
     buy: function (id) { return raw.buy(id); }, place: function (id, slot) { return raw.place(id, slot); }, unplace: function (slot) { return raw.unplace(slot); }

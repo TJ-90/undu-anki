@@ -136,58 +136,78 @@ test('long ticket seeds are accepted as text', () => {
   assert.notDeepEqual(a, b);
 });
 
-// Plays each row in the lane `choose(row)` picks, arriving 400 ms early.
+// Plays each row in the lane `choose(row)` picks, arriving 400 ms early. Returns the events, grouped by row.
 const play = (sim, rows, choose) => {
+  const byRow = [];
   for (const row of rows) {
     while (sim.elapsedMs < row.contactMs - 400 && sim.status === 'running') sim.advance(10);
     const target = choose(row);
     while (sim.lane !== target && sim.status === 'running') { sim.act(sim.lane < target ? 'right' : 'left'); advance(sim, 150); }
+    sim.events.length = 0;
     while (sim.elapsedMs < row.contactMs && sim.status === 'running') sim.advance(10);
+    byRow.push(sim.events.splice(0));
   }
+  return byRow;
 };
+const open = row => row.lanes.indexOf(null);
+const rowPoints = events => events.filter(e => e.type === 'points' && e.kind !== 'star').map(e => e.points);
 
-test('clean rows raise the multiplier every six, a hit resets it, and the score repeats for the same play', () => {
+test('the multiplier steps up after every six clean rows and multiplies stars too', () => {
   const sim = new Sim.Simulation(12, 'normal');
-  const open = row => row.lanes.indexOf(null);
-  play(sim, sim.rows.slice(0, Sim.COMBO_ROWS * 2), open);
-  assert.equal(sim.collisions, 0);
-  assert.equal(sim.multiplier(), 3);
-  const scored = sim.score;
-  assert.ok(scored >= Sim.COMBO_ROWS * 2 * Sim.POINTS.row);
-
-  const blocked = sim.rows[Sim.COMBO_ROWS * 2];
-  play(sim, [blocked], row => row.lanes.findIndex(lane => lane === 'rock' || lane === 'log' || lane === 'branch'));
-  assert.equal(sim.collisions, 1);
-  assert.equal(sim.multiplier(), 1);
-  assert.equal(sim.score, scored, 'a hit row earns nothing');
-
-  const replay = new Sim.Simulation(12, 'normal');
-  play(replay, replay.rows.slice(0, Sim.COMBO_ROWS * 2), open);
-  assert.equal(replay.score, scored);
+  const rows = play(sim, sim.rows.slice(0, 13), open);
+  assert.deepEqual(rows.map(rowPoints).flat(), [10, 10, 10, 10, 10, 10, 20, 20, 20, 20, 20, 20, 30]);
+  assert.deepEqual(rows.flat().filter(e => e.type === 'combo').map(e => e.multiplier), [2, 3]);
+  for (const events of rows) {
+    const star = events.find(e => e.type === 'points' && e.kind === 'star');
+    if (star) assert.equal(star.points, rowPoints(events)[0] * 5, 'a star is worth five rows at the same multiplier');
+  }
+  const total = rows.flat().filter(e => e.type === 'points').reduce((sum, e) => sum + e.points, 0);
+  assert.equal(sim.score, total);
 });
 
-test('a jump over a log scores more than stepping round it', () => {
-  const seed = seedWhere('easy', rows => rows[0].lanes[1] === 'log' && rows[0].starLane !== 1);
-  const score = action => {
-    const sim = new Sim.Simulation(seed, 'easy');
-    advance(sim, sim.rows[0].contactMs - 300);
+test('a clean run tops out at x5, and a hit drops the multiplier back to x1', () => {
+  const clean = new Sim.Simulation(12, 'normal');
+  const rows = play(clean, clean.rows, open);
+  assert.deepEqual(rows.flat().filter(e => e.type === 'combo').map(e => e.multiplier), [2, 3, 4, 5]);
+  assert.equal(clean.topMultiplier, Sim.MAX_MULTIPLIER);
+  assert.deepEqual(rowPoints(rows[rows.length - 1]), [Sim.POINTS.row * Sim.MAX_MULTIPLIER]);
+
+  const hit = new Sim.Simulation(12, 'normal');
+  play(hit, hit.rows.slice(0, 12), open);
+  const blocked = row => row.lanes.findIndex(lane => lane !== null);
+  const after = play(hit, hit.rows.slice(12, 14), blocked);
+  assert.equal(hit.collisions, 1);
+  assert.deepEqual(rowPoints(after[0]), [], 'a hit row earns nothing');
+  assert.equal(hit.multiplier(), 1);
+  assert.equal(hit.topMultiplier, 3, 'the top combo is kept after a hit');
+});
+
+test('an obstacle passed during the safety window after a hit earns nothing and starts no streak', () => {
+  const seed = seedWhere('normal', rows => rows[0].lanes[1] !== null && rows[1].lanes[1] !== null);
+  const sim = new Sim.Simulation(seed, 'normal');
+  advance(sim, sim.rows[1].contactMs);
+  assert.equal(sim.collisions, 1);
+  assert.equal(sim.score, 0);
+  assert.equal(sim.streak, 0);
+});
+
+test('jumping a log scores a trick; stepping round it scores a plain row', () => {
+  const seed = seedWhere('easy', rows => rows[0].lanes[1] === 'log' && rows[0].lanes.some((lane, i) => lane === null && i !== rows[0].starLane));
+  const result = action => {
+    const sim = new Sim.Simulation(seed, 'easy'), row = sim.rows[0];
+    advance(sim, row.contactMs - 300);
     if (action === 'jump') sim.act('jump');
-    else { sim.act(sim.rows[0].lanes[0] === null ? 'left' : 'right'); }
+    else sim.act(row.lanes.findIndex((lane, i) => lane === null && i !== row.starLane) === 0 ? 'left' : 'right');
     advance(sim, 300);
-    return { points: sim.score, tricks: sim.tricks, collisions: sim.collisions, star: sim.stars };
+    return [sim.score, sim.tricks, sim.collisions];
   };
-  const jumped = score('jump');
-  assert.deepEqual([jumped.collisions, jumped.tricks], [0, 1]);
-  assert.equal(jumped.points, Sim.POINTS.trick);
-  const stepped = score('step');
-  assert.equal(stepped.collisions, 0);
-  assert.equal(stepped.tricks, 0);
-  assert.equal(stepped.points, Sim.POINTS.row + stepped.star * Sim.POINTS.star);
+  assert.deepEqual(result('jump'), [Sim.POINTS.trick, 1, 0]);
+  assert.deepEqual(result('step'), [Sim.POINTS.row, 0, 0]);
 });
 
 test('finishing adds the finish bonus and a bonus for each heart left', () => {
   const sim = new Sim.Simulation(12, 'normal');
-  play(sim, sim.rows, row => row.lanes.indexOf(null));
+  play(sim, sim.rows, open);
   const before = sim.score;
   while (sim.status === 'running') sim.advance(10);
   assert.equal(sim.status, 'won');

@@ -111,7 +111,7 @@ var Runner = (function () {
 
     function showResult() {
       var won = v.ended === 'won', res = v.result || {}, run = v.run, again = { label: 'Run again', primary: !won, action: host.retry }, home = { label: 'Home', primary: false, action: host.home };
-      if (!won) return sheet('Wiped out', 'lost', [], [again, home], run);
+      if (!won) return sheet('Wiped out', 'lost', [], [again, home], cfg.mode === 'tutorial' ? null : run);
       if (cfg.mode === 'tutorial') return sheet('Tutorial done', 'calm', ['You know the moves. Real runs keep score.'], [{ label: "Let's go", primary: true, action: host.home }]);
       if (cfg.mode === 'practice') return sheet('Run complete', '', ['Practice runs earn no island stars.'], [{ label: 'Run again', primary: true, action: host.retry }, home], run);
       if (!res.settled) return sheet('Run complete', '', ['No island stars for this run.'], [home], run);
@@ -190,7 +190,7 @@ var Runner = (function () {
           el.hud.classList.add('ended');
           // Settle at once, so the reward is safe even if the app closes during the celebration.
           v.result = host.runFinished(e.type === 'won', sim.stars);
-          v.run = { best: best, newBest: cfg.mode !== 'tutorial' && sim.score > best && sim.score > 0 };
+          v.run = { best: best, newBest: best !== null && cfg.mode !== 'tutorial' && sim.score > best && sim.score > 0 };
           if (v.run.newBest) host.recordScore(sim.score);
         }
       }

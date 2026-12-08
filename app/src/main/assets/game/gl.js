@@ -261,7 +261,9 @@ var G3 = (function () {
 
   // World point to CSS pixels inside the canvas; null when it is behind the camera.
   Renderer.prototype.project = function (x, y, z) {
-    var m = this.viewProj, w = m[3] * x + m[7] * y + m[11] * z + m[15];
+    var m = this.viewProj;
+    if (!m) return null;   // nothing drawn yet
+    var w = m[3] * x + m[7] * y + m[11] * z + m[15];
     if (w <= 0) return null;
     var px = (m[0] * x + m[4] * y + m[8] * z + m[12]) / w, py = (m[1] * x + m[5] * y + m[9] * z + m[13]) / w;
     return [(px * 0.5 + 0.5) * this.canvas.clientWidth, (1 - (py * 0.5 + 0.5)) * this.canvas.clientHeight];
