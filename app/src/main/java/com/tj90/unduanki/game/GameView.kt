@@ -191,7 +191,7 @@ class GameView(
     private companion object {
         /** Reserved name that can never resolve; requests to it are answered from assets. */
         const val HOST = "game.mischief-island.invalid"
-        const val BACKGROUND = 0xFFD4F5FF.toInt()
+        const val BACKGROUND = 0xFF1A1F52.toInt()
         val TYPES = mapOf("html" to "text/html", "js" to "text/javascript", "css" to "text/css", "ttf" to "font/ttf")
     }
 }

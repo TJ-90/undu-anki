@@ -3,7 +3,6 @@ package com.tj90.unduanki
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -20,7 +19,6 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.TextView
 import android.widget.Toast
 import com.tj90.unduanki.anki.AnkiConnection
 import com.tj90.unduanki.anki.AnkiDeckCatalog
@@ -84,7 +82,8 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.setBackgroundDrawable(Style.sky())
+        window.setBackgroundDrawable(Style.backdrop())
+        tintSystemBars()
         live = modePrefs.getBoolean("live", false)
         database = GameDatabase(this, demo = !live)
         progress = ProgressRepository(database)
@@ -109,13 +108,17 @@ class MainActivity : Activity() {
 
     // ---- shared UI helpers -------------------------------------------------------------------
 
+    /** Before Android 15 the system bars have a colour of their own; from 15 on the window shows through them. */
+    @Suppress("DEPRECATION")
+    private fun tintSystemBars() { window.statusBarColor = Style.NIGHT_HI; window.navigationBarColor = Style.NIGHT }
+
     private fun modeNote() = Style.text(this,
         if (live) "Your AnkiDroid deck · answers you give here are saved in AnkiDroid."
         else "DEMO · Sample questions and a separate island save. Real AnkiDroid study is off in demo mode; a parent can turn it on in settings.",
-        14f, 500, Style.INK_SOFT)
+        14f, Style.SOFT)
 
     private fun layout(title: String): LinearLayout = Style.column(this).apply {
-        addView(Style.text(context, title, 28f, 700, Style.INK))
+        addView(Style.title(context, title, 28f))
         addView(modeNote())
     }
 
@@ -123,7 +126,7 @@ class MainActivity : Activity() {
         Style.button(this, label, kind).apply { setOnClickListener { action() } }.also { parent.addView(it) }
 
     private fun body(parent: LinearLayout, text: String, size: Float = 18f) {
-        parent.addView(Style.text(this, text, size, 500, Style.INK).apply { setPadding(0, 12, 0, 12) })
+        parent.addView(Style.text(this, text, size).apply { setPadding(0, 12, 0, 12) })
     }
 
     /** Replaces the screen. A game that is no longer shown is destroyed; the home island is kept. */
@@ -189,9 +192,8 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; fitsSystemWindows = true }
         val stage = FrameLayout(this)
         stage.addView(heroView(), FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        stage.addView(Style.text(this, "Mischief Island", 36f, 700, Color.WHITE).apply {
+        stage.addView(Style.title(this, "Mischief Island", 38f).apply {
             gravity = Gravity.CENTER_HORIZONTAL
-            setShadowLayer(Style.dp(context, 2).toFloat(), 0f, Style.dp(context, 3).toFloat(), Style.INK)
             setPadding(0, Style.dp(context, 14), 0, 0)
         }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP))
         root.addView(stage, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.85f))
@@ -209,7 +211,7 @@ class MainActivity : Activity() {
             button(menu, "Play tutorial again") { run(RunnerMode.TUTORIAL) }
         }
         menu.addView(modeNote().apply { setPadding(0, Style.dp(context, 16), 0, 0) })
-        val parent = Style.text(this, "Parent settings · press and hold for 3 seconds", 15f, 500, Style.INK_SOFT).apply {
+        val parent = Style.text(this, "Parent settings · press and hold for 3 seconds", 15f, Style.SOFT).apply {
             setPadding(0, Style.dp(context, 18), 0, Style.dp(context, 18))
         }
         val handler = Handler(Looper.getMainLooper())
@@ -305,7 +307,7 @@ class MainActivity : Activity() {
     private fun liveParentSettings() {
         val root = layout("Parent settings")
         commonSettings(root)
-        val status = TextView(this).apply { text = "Checking AnkiDroid…"; textSize = 16f; setPadding(0, 16, 0, 16) }
+        val status = Style.text(this, "Checking AnkiDroid…", 16f).apply { setPadding(0, 16, 0, 16) }
         root.addView(status)
         val actions = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(actions)
@@ -499,13 +501,13 @@ class MainActivity : Activity() {
     private fun questionScreen(title: String, question: CharSequence, answer: CharSequence, onReveal: (LinearLayout) -> Unit, onHome: () -> Unit) {
         val root = layout(title)
         val card = Style.card(this)
-        card.addView(Style.text(this, question, 24f, 600, Style.INK))
+        card.addView(Style.text(this, question, 24f, strong = true))
         root.addView(card)
         val actions = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(actions)
         button(actions, "Reveal answer", Style.Kind.PRIMARY) {
             actions.removeAllViews()
-            card.addView(Style.text(this, answer, 22f, 600, Style.ANSWER).apply { setPadding(0, Style.dp(context, 14), 0, 0) })
+            card.addView(Style.text(this, answer, 22f, Style.ANSWER, strong = true).apply { setPadding(0, Style.dp(context, 14), 0, 0) })
             onReveal(actions)
         }
         button(root, "Home") { onHome() }

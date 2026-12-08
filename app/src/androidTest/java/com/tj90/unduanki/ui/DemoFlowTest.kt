@@ -53,14 +53,17 @@ class DemoFlowTest {
         click("Study sample questions")
         assertTrue(hasText("Which planet do we live on?"))
         assertFalse(hasButton("Again · forgot"))
+        capture(instrumentation, "4-question")
 
         val ratings = listOf("Again · forgot", "Hard · remembered with difficulty", "Good · remembered", "Again · forgot", "Easy · remembered very easily")
-        ratings.forEach { rating ->
+        ratings.forEachIndexed { i, rating ->
             click("Reveal answer")
             assertTrue(hasButton(rating))
+            if (i == 0) capture(instrumentation, "5-answer")
             click(rating)
         }
         assertTrue(hasButton("Continue demo mission"))
+        capture(instrumentation, "6-mission-earned")
         closeActivity()
         launch()
         assertTrue(hasButton("Continue demo mission"))
@@ -80,6 +83,7 @@ class DemoFlowTest {
         SystemClock.sleep(3200)
         instrumentation.waitForIdleSync()
         assertTrue(hasText("Demo parent settings"))
+        capture(instrumentation, "7-parent-settings")
         click("More questions")
         assertTrue(hasText("Questions per mission: 6"))
         click("Home")

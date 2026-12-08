@@ -1,6 +1,6 @@
 # Mischief Island
 
-An Android companion to AnkiDroid. A child answers a few questions from a parent-chosen AnkiDroid deck, plays a short 3D jungle run, and spends the stars decorating a 3D island. Questions are always answered in this app and saved in AnkiDroid; the game never changes a rating.
+An Android companion to AnkiDroid. A child answers a few questions from a parent-chosen AnkiDroid deck, plays a short 3D run, and spends the stars on decorations for a 3D island and on outfits for her explorer. Filling an island opens the next one. Questions are always answered in this app and saved in AnkiDroid; the game never changes a rating.
 
 **Status: live study works on one tested setup; it is not family-ready.** Live study with real AnkiDroid reviews has passed automated end-to-end tests on an Android 15 emulator with AnkiDroid **2.25.3** and synthetic cards. It has not been tried on a physical phone or with a real deck, and there is no signed family build yet. Do not hand it to a child until a parent has walked through it on the real device. See [docs/verification.md](docs/verification.md) for what is and is not proven.
 

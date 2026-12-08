@@ -2,7 +2,6 @@ package com.tj90.unduanki.ui
 
 import android.content.Intent
 import android.os.Build
-import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
@@ -77,21 +76,12 @@ class GameRenderTest {
             if (ready == null) SystemClock.sleep(250)
         }
         SystemClock.sleep(settleMs)
-        capture(name)
+        capture(instrumentation, name)
         assertNotNull("Scene $name: the page never reported to the app", ready)
         if (ready == false) {
             assertTrue("Scene $name could not draw. Page said: $problem", onEmulator && problem.startsWith("WebGL is not available"))
             everySceneDrew = false
         }
-    }
-
-    private fun capture(name: String) {
-        shell("mkdir -p /data/local/tmp/mi-shots")
-        shell("screencap -p /data/local/tmp/mi-shots/$name.png")
-    }
-
-    private fun shell(command: String) {
-        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
     }
 
     private fun click(label: String) {
