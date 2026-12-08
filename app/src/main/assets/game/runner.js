@@ -256,8 +256,9 @@ var Runner = (function () {
           squash = t < 0.15 ? lerp(0.82, 1.12, t / 0.15) : lerp(1.12, 0.96, (t - 0.15) / 0.85);
         } else if (sim.pose === 'slide') {
           var s = 1 - sim.poseRemaining / Sim.POSE_MS, k = Math.min(1, s / 0.16, (1 - s) / 0.16);
-          pitch = 1.22 * k; pose.legL = 0.45 * k; pose.legR = -0.1; pose.armL = -0.7 * k; pose.armR = -0.7 * k; pose.spreadL = 0.5; pose.spreadR = 0.5;
-          pose.lean = lerp(pose.lean, 0, k); pose.head = lerp(pose.head, -0.75, k); pose.bob = 0;
+          // A head-first dive: from behind, the backpack and trailing legs stay readable.
+          pitch = -1.3 * k; y = 0.16 * k; pose.legL = 0.22 * k; pose.legR = -0.18 * k; pose.armL = 2.9 * k; pose.armR = 2.9 * k; pose.spreadL = 0.2; pose.spreadR = 0.2;
+          pose.lean = lerp(pose.lean, 0, k); pose.head = lerp(pose.head, 0.95, k); pose.bob = 0;
           if (sim.runMs % 60 === 0) particles.emit(x, 0.1, 0.2, 2, { speed: 1.5, life: 0.35, size: 0.13, colors: DUST, flat: true, drift: 4 });
         } else if (v.landMs < 140) squash = lerp(0.86, 1, v.landMs / 140);
         if (sim.invulnerableRemaining > Sim.INVULNERABLE_MS - 400) pitch += Math.sin((Sim.INVULNERABLE_MS - sim.invulnerableRemaining) * 0.03) * 0.22;

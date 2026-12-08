@@ -161,11 +161,12 @@ var Island = (function () {
       });
       // Drag to turn the island; a still tap picks the nearest spot.
       var down = null;
-      canvas.addEventListener('pointerdown', function (e) { down = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }; });
+      canvas.addEventListener('pointerdown', function (e) { down = { id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, moved: false }; });
       canvas.addEventListener('pointermove', function (e) {
         if (!down || down.id !== e.pointerId) return;
         if (Math.abs(e.clientX - down.x) > 10) down.moved = true;
-        if (down.moved) { angle -= e.movementX * 0.008; dragged = true; }
+        if (down.moved) { angle -= (e.clientX - down.lastX) * 0.008; dragged = true; }
+        down.lastX = e.clientX;
       });
       canvas.addEventListener('pointerup', function (e) {
         if (!down || down.id !== e.pointerId) return;
