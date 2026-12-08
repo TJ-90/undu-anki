@@ -45,17 +45,20 @@
   };
 
   Sfx.setEnabled(config.sound);
-  var canvas = document.getElementById('view'), renderer;
-  try { renderer = new G3.Renderer(canvas); } catch (e) {
+  // Anything that stops the scene from starting is reported to the host instead of leaving a blank page.
+  var scene;
+  try {
+    var renderer = new G3.Renderer(document.getElementById('view'));
+    var app = { renderer: renderer, meshes: Models.build(renderer), config: config, host: host };
+    if (config.scene === 'runner') { document.getElementById('hud').hidden = false; scene = Runner.create(app); }
+    else scene = Island.create(app);
+  } catch (e) {
     // The home screen backdrop fails quietly: the menu below it still works.
     document.getElementById('fallback').hidden = config.scene === 'backdrop';
-    raw.ready(false);
+    document.getElementById('hud').hidden = true;
+    raw.ready(false, String((e && e.message) || e) + ' | ' + navigator.userAgent);
     return;
   }
-  var app = { renderer: renderer, meshes: Models.build(renderer), config: config, host: host };
-  var scene;
-  if (config.scene === 'runner') { document.getElementById('hud').hidden = false; scene = Runner.create(app); }
-  else scene = Island.create(app);
 
   var last = 0;
   function tick(now) {
@@ -67,5 +70,5 @@
   requestAnimationFrame(tick);
   document.addEventListener('visibilitychange', function () { if (document.hidden) { last = 0; if (scene.pause) scene.pause(); } });
   window.Game = { pause: function () { last = 0; if (scene.pause) scene.pause(); } };
-  raw.ready(true);
+  raw.ready(true, '');
 })();

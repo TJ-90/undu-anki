@@ -49,30 +49,30 @@ class GameRenderTest {
         val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         activity = instrumentation.startActivitySync(intent) as MainActivity
 
-        awaitScene("home island")
-        SystemClock.sleep(1500)
-        capture("1-home")
-
+        expectScene("1-home", settleMs = 1500)
         click("Practice runner")
-        awaitScene("runner")
-        SystemClock.sleep(6500)   // countdown, then a few seconds of running
-        capture("2-runner")
-
+        expectScene("2-runner", settleMs = 6500)   // countdown, then a few seconds of running
         instrumentation.runOnMainSync { @Suppress("DEPRECATION") activity!!.onBackPressed() }
         click("Visit demo island")
-        awaitScene("island")
-        SystemClock.sleep(1500)
-        capture("3-island")
+        expectScene("3-island", settleMs = 1500)
     }
 
-    private fun awaitScene(what: String) {
+    /** Waits for the page on screen to report, saves a screenshot either way, then requires that it could draw. */
+    private fun expectScene(name: String, settleMs: Long) {
         val deadline = SystemClock.uptimeMillis() + 40_000
         var ready: Boolean? = null
+        var problem = ""
         while (ready == null && SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync { ready = views(activity!!.window.decorView).filterIsInstance<GameView>().firstOrNull()?.ready }
+            instrumentation.runOnMainSync {
+                val game = views(activity!!.window.decorView).filterIsInstance<GameView>().firstOrNull()
+                ready = game?.ready
+                problem = game?.problem.orEmpty()
+            }
             if (ready == null) SystemClock.sleep(250)
         }
-        assertEquals("The $what page started and could draw", true, ready)
+        SystemClock.sleep(settleMs)
+        capture(name)
+        assertEquals("Scene $name started and could draw. Page said: $problem", true, ready)
     }
 
     private fun capture(name: String) {

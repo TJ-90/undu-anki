@@ -61,6 +61,9 @@ class GameView(
     /** Null until the page has started; then whether it could draw. */
     @Volatile var ready: Boolean? = null
         private set
+    /** Why the page could not draw, when it could not. */
+    @Volatile var problem: String = ""
+        private set
     private val main = Handler(Looper.getMainLooper())
     private val web = WebView(context)
     private var outcome: RunOutcome? = null
@@ -115,7 +118,7 @@ class GameView(
             .put("buttons", config.buttons).put("sound", config.sound).put("reducedMotion", config.reducedMotion)
             .put("demo", config.demo).put("title", config.title).toString()
 
-        @JavascriptInterface fun ready(canDraw: Boolean) { ready = canDraw }
+        @JavascriptInterface fun ready(canDraw: Boolean, detail: String) { problem = detail; ready = canDraw }
 
         @JavascriptInterface fun runFinished(won: Boolean, stars: Int): String {
             // Only the first report of a run is passed on; a repeat gets the same answer.
