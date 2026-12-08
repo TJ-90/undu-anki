@@ -187,6 +187,7 @@ var G3 = (function () {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(builder.data), gl.STATIC_DRAW);
     return { buffer: buffer, count: builder.data.length / 9 };
   };
+  Renderer.prototype.free = function (mesh) { this.gl.deleteBuffer(mesh.buffer); };
 
   // Match the drawing buffer to the element size, capped so weak GPUs are not asked for 3x pixels.
   Renderer.prototype.resize = function () {

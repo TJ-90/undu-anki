@@ -14,7 +14,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night)
 button { font: inherit; color: inherit; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
 svg { display: block; }
 /* Game lettering: heavy display face, dark outline, drop shadow. */
-.btn, #score, #combo, #center, .card h1, .float, #banner, #island-title, .pill b, .slot, .stat b, .ribbon {
+.btn, #score, #combo, #center, .card h1, .float, #banner, #island-title, .pill b, .slot, .stat b, .ribbon, .tab {
   font-family: var(--display); font-weight: 400; letter-spacing: .5px; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
 
 #view { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; display: block; }
@@ -131,7 +131,7 @@ svg { display: block; }
 #island-ui { position: fixed; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
 #island-ui > * { pointer-events: auto; }
 #island-top { position: absolute; left: 0; right: 0; top: var(--top); padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-#island-title { font-size: 26px; text-transform: uppercase; -webkit-text-stroke: 6px var(--ink); text-shadow: 0 3px 0 var(--ink); }
+#island-title { font-size: clamp(18px, 6vw, 26px); white-space: nowrap; text-transform: uppercase; -webkit-text-stroke: 6px var(--ink); text-shadow: 0 3px 0 var(--ink); }
 #wallet { min-width: 84px; justify-content: center; }
 #island-msg { position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; top: calc(var(--top) + 58px); max-width: 88vw; padding: 6px 16px; border-radius: 12px;
   background: rgba(13, 16, 48, .8); border: 2px solid var(--ink); color: var(--white); font-size: 16px; text-align: center; pointer-events: none; }
@@ -141,6 +141,12 @@ svg { display: block; }
 .slot.show { opacity: 1; transform: none; animation: bob 1s ease-in-out infinite; }
 @keyframes bob { 50% { margin-top: -27px; } }
 #tray { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 0 var(--bottom); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+#tabs { display: flex; gap: 8px; }
+.tab { position: relative; padding: 4px 14px 6px; border-radius: 12px; border: 3px solid var(--ink); background: rgba(13, 16, 48, .78); color: var(--soft);
+  font-size: 17px; text-transform: uppercase; -webkit-text-stroke: 4px var(--ink); box-shadow: 0 4px 0 var(--ink); }
+.tab.on { background: linear-gradient(var(--gold-hi), var(--gold) 50%, #ffbf1f); color: var(--white); }
+.tab:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.tab.new::after { content: ''; position: absolute; right: -6px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--pink); border: 3px solid var(--ink); }
 #shop { display: flex; gap: 10px; max-width: 100%; padding: 4px 14px 8px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; }
 #shop::-webkit-scrollbar { display: none; }
 .item { flex: none; width: 104px; padding: 6px 6px 8px; border-radius: 16px; background: linear-gradient(var(--night-hi), var(--night)); border: 3px solid var(--ink);
@@ -153,9 +159,15 @@ svg { display: block; }
 .item.owned .tag { background: var(--lime); }
 .item.placed .tag { background: var(--night-hi); color: var(--soft); }
 .item.poor { opacity: .55; }
+.item.locked img { filter: saturate(.55) brightness(.72); }
+.item.locked .tag { background: var(--night-hi); color: var(--soft); }
+.item.locked .tag svg { fill: var(--soft); }
 .item.selected { outline: 4px solid var(--gold); transform: translateY(-6px); }
 .item.shake { animation: shake .35s; }
 @keyframes shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+
+/* On a wide screen the tray has no height to spare, so the tabs stand down the left edge. */
+@media (orientation: landscape) { #tabs { position: fixed; left: 12px; top: calc(var(--top) + 56px); flex-direction: column; } }
 
 .scene-backdrop #island-ui, .scene-backdrop #hud { display: none; }
 #fallback { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; background: linear-gradient(var(--night-hi), var(--night)); }

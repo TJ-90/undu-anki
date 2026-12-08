@@ -14,27 +14,29 @@
     if (q.has('autopilot')) config.autopilot = q.get('autopilot');
   }
 
-  // Browser stand-in for the Android host, so the game can be played and checked on a desktop.
-  var mock = (function () {
-    var best = +(q.get('best') || 0);
-    var state = { stars: 85, rescued: true, owned: ['flowers', 'palm_tree', 'lantern'], placements: { '2': 'palm_tree', '4': 'flowers' } };
-    try { if (q.get('state')) state = JSON.parse(q.get('state')); } catch (e) { /* keep the default */ }
-    var catalog = [['flowers', 'Flowers', 10], ['lantern', 'Lantern', 15], ['beach_ball', 'Beach ball', 20], ['palm_tree', 'Palm tree', 25], ['hammock', 'Hammock', 30], ['treehouse', 'Treehouse', 50]]
-      .map(function (c) { return { id: c[0], label: c[1], price: c[2] }; });
-    function price(id) { return catalog.filter(function (c) { return c.id === id; })[0].price; }
+  // Browser stand-in for the Android host, so the game can be played and checked on a desktop. The save rides in
+  // the address bar, so it survives going from scene to scene.
+  var mock = native ? null : (function () {
+    var best = +(q.get('best') || 0), save = HostRules.fresh();
+    Object.assign(save, { stars: 85, owned: ['classic', 'flowers', 'palm_tree', 'lantern'], rescued: ['jungle'] });
+    save.placements.jungle = { 2: 'palm_tree', 4: 'flowers' };
+    try { if (q.get('state')) save = JSON.parse(q.get('state')); } catch (e) { /* keep the default */ }
+    // Screenshot shortcuts: stand on an island or wear an outfit without earning it first.
+    if (q.get('island')) { save.unlocked.push(q.get('island')); HostRules.travel(save, q.get('island')); }
+    if (q.get('outfit')) { save.owned.push(q.get('outfit')); HostRules.wear(save, q.get('outfit')); }
+    function go(scene) {
+      q.set('scene', scene); q.set('best', best); q.set('state', JSON.stringify(save)); q.delete('island'); q.delete('outfit');
+      location.search = '?' + q;
+    }
+    function rule(name) { return function (a, b) { return HostRules[name](save, a, b); }; }
     return {
-      runFinished: function (won, stars) { return JSON.stringify({ settled: won && config.mode === 'mission', reward: 10 + Math.min(20, stars), rescued: true }); },
-      retry: function () { location.reload(); }, home: function () { location.reload(); }, island: function () { location.search = '?scene=island'; },
+      runFinished: function (won, stars) { return JSON.stringify(HostRules.settle(save, won, stars, config.mode === 'mission')); },
+      retry: function () { go('runner'); }, home: function () { go(config.scene); }, island: function () { go('island'); },
       haptic: function () {}, ready: function () {},
       bestScore: function () { return best; }, recordScore: function (score) { best = Math.max(best, score); },
-      islandState: function () { return JSON.stringify({ stars: state.stars, rescued: state.rescued, owned: state.owned, placements: state.placements, catalog: catalog }); },
-      buy: function (id) { if (state.owned.indexOf(id) >= 0 || state.stars < price(id)) return false; state.stars -= price(id); state.owned.push(id); return true; },
-      place: function (id, slot) {
-        if (state.owned.indexOf(id) < 0 || state.placements[slot]) return false;
-        Object.keys(state.placements).forEach(function (s) { if (state.placements[s] === id) delete state.placements[s]; });
-        state.placements[slot] = id; return true;
-      },
-      unplace: function (slot) { if (!state.placements[slot]) return false; delete state.placements[slot]; return true; }
+      islandState: function () { return JSON.stringify(HostRules.view(save)); },
+      buy: rule('buy'), place: rule('place'), unplace: rule('unplace'), wear: rule('wear'),
+      travel: function (id) { if (!HostRules.travel(save, id)) return false; go('island'); return true; }
     };
   })();
   var raw = native ? window.Host : mock;
@@ -49,15 +51,21 @@
     },
     recordScore: function (score) { if (typeof raw.recordScore === 'function') raw.recordScore(score); },
     islandState: function () { return JSON.parse(raw.islandState()); },
-    buy: function (id) { return raw.buy(id); }, place: function (id, slot) { return raw.place(id, slot); }, unplace: function (slot) { return raw.unplace(slot); }
+    buy: function (id) { return raw.buy(id); }, place: function (id, slot) { return raw.place(id, slot); }, unplace: function (slot) { return raw.unplace(slot); },
+    // Outfits and further islands: a host that has neither says so by leaving them out of islandState().
+    wear: function (id) { return raw.wear(id); }, travel: function (id) { return raw.travel(id); }
   };
+  // Which island she is on and what she wears. Every scene is dressed from the save; a host that cannot
+  // answer gets the first island and the first outfit.
+  function look() { try { return host.islandState() || {}; } catch (e) { return {}; } }
 
   Sfx.setEnabled(config.sound);
   // Anything that stops the scene from starting is reported to the host instead of leaving a blank page.
   var scene;
   try {
     var renderer = new G3.Renderer(document.getElementById('view'));
-    var app = { renderer: renderer, meshes: Models.build(renderer), config: config, host: host };
+    var now = look(), world = Models.world(now.current);
+    var app = { renderer: renderer, meshes: Models.build(renderer, world.id), world: world, outfit: now.outfit, config: config, host: host };
     if (config.scene === 'runner') { document.getElementById('hud').hidden = false; scene = Runner.create(app); }
     else scene = Island.create(app);
   } catch (e) {

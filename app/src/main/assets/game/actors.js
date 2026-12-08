@@ -3,17 +3,18 @@ var Actors = (function () {
   'use strict';
   var M = G3.M;
 
+  // kit: her four parts in one outfit, from Models.kit.
   // pose: legL, legR, armL, armR (forward swing, radians), spreadL, spreadR (arms out sideways),
   // lean (torso pitch), head (pitch), turn (head yaw), bob (lift). All optional.
-  function explorer(r, meshes, root, pose, opts) {
+  function explorer(r, kit, root, pose, opts) {
     var p = pose || {}, bob = p.bob || 0;
     var hips = M.mul(root, M.trs(0, 0.56 + bob, 0, p.lean || 0, 0, 0));
-    r.draw(meshes.torso, hips, opts);
-    r.draw(meshes.head, M.mul(hips, M.trs(0, 0.6, 0, p.head || 0, p.turn || 0, 0)), opts);
-    r.draw(meshes.arm, M.mul(hips, M.trs(-0.3, 0.52, 0, p.armL || 0, 0, -(p.spreadL || 0))), opts);
-    r.draw(meshes.arm, M.mul(hips, M.trs(0.3, 0.52, 0, p.armR || 0, 0, p.spreadR || 0)), opts);
-    r.draw(meshes.leg, M.mul(root, M.trs(-0.11, 0.56 + bob, 0, p.legL || 0, 0, 0)), opts);
-    r.draw(meshes.leg, M.mul(root, M.trs(0.11, 0.56 + bob, 0, p.legR || 0, 0, 0)), opts);
+    r.draw(kit.torso, hips, opts);
+    r.draw(kit.head, M.mul(hips, M.trs(0, 0.6, 0, p.head || 0, p.turn || 0, 0)), opts);
+    r.draw(kit.arm, M.mul(hips, M.trs(-0.3, 0.52, 0, p.armL || 0, 0, -(p.spreadL || 0))), opts);
+    r.draw(kit.arm, M.mul(hips, M.trs(0.3, 0.52, 0, p.armR || 0, 0, p.spreadR || 0)), opts);
+    r.draw(kit.leg, M.mul(root, M.trs(-0.11, 0.56 + bob, 0, p.legL || 0, 0, 0)), opts);
+    r.draw(kit.leg, M.mul(root, M.trs(0.11, 0.56 + bob, 0, p.legR || 0, 0, 0)), opts);
   }
 
   function runPose(ms, out) {
@@ -37,11 +38,16 @@ var Actors = (function () {
     return out;
   }
 
-  // flap: 0 resting, 1 wings out.
+  // The animal lost on each island, named as Models.world().animal names it. flap: 0 resting, 1 wings out
+  // or tail swung fully to one side.
   function penguin(r, meshes, root, flap, opts) {
     r.draw(meshes.pengBody, root, opts);
     r.draw(meshes.pengFlipper, M.mul(root, M.trs(-0.3, 0.52, 0, 0, 0, -(0.12 + flap * 1.1))), opts);
     r.draw(meshes.pengFlipper, M.mul(root, M.trs(0.3, 0.52, 0, 0, 0, 0.12 + flap * 1.1)), opts);
+  }
+  function fox(r, meshes, root, flap, opts) {
+    r.draw(meshes.foxBody, root, opts);
+    r.draw(meshes.foxTail, M.mul(root, M.trs(0, 0.4, 0.34, -0.5, (flap - 0.5) * 1.5, 0)), opts);
   }
 
   // ---- particles: small tumbling cubes ----------------------------------------------------
@@ -75,5 +81,5 @@ var Actors = (function () {
     }
   };
 
-  return { explorer: explorer, runPose: runPose, idlePose: idlePose, cheerPose: cheerPose, penguin: penguin, Particles: Particles };
+  return { explorer: explorer, runPose: runPose, idlePose: idlePose, cheerPose: cheerPose, penguin: penguin, fox: fox, Particles: Particles };
 })();

@@ -4,31 +4,49 @@ var Runner = (function () {
   var M = G3.M, rgb = G3.rgb;
   var SPEED = 20;          // world units per second of play
   var LANE = 1.6, LOOP = 96, CHUNK = 8, VIEW_AHEAD_MS = 5000, ARCH_GAP = 1.5;
-  // Late afternoon: warm low sun, cool shade, a deep sky fading to a hot horizon.
-  var ENV = {
-    skyTop: rgb(0x1747C9), skyBottom: rgb(0xFFC27A), fog: rgb(0xF4C48C), glow: [1, 0.62, 0.3], sunAt: [0.74, 0.7],
-    sunDir: [0.62, 0.5, 0.6], sun: [0.66, 0.5, 0.32], ambientSky: [0.4, 0.48, 0.68], ambientGround: [0.36, 0.33, 0.3],
-    fogNear: 40, fogFar: 96, curve: [0, 0.0016, 8]
+  // How each island's run looks: its light and sky, what lines the track, and what she kicks up.
+  // scenery rows: mesh, the share of roadside spots it fills up to (cumulative), shadow size.
+  var LOOKS = {
+    // Late afternoon: warm low sun, cool shade, a deep sky fading to a hot horizon.
+    jungle: {
+      env: {
+        skyTop: rgb(0x1747C9), skyBottom: rgb(0xFFC27A), fog: rgb(0xF4C48C), glow: [1, 0.62, 0.3], sunAt: [0.74, 0.7],
+        sunDir: [0.62, 0.5, 0.6], sun: [0.66, 0.5, 0.32], ambientSky: [0.4, 0.48, 0.68], ambientGround: [0.36, 0.33, 0.3],
+        fogNear: 40, fogFar: 96, curve: [0, 0.0016, 8]
+      },
+      cloud: { far: true, mul: [1, 0.86, 0.8], add: [0.3, 0.2, 0.16] }, haze: { far: true, mul: [0.5, 0.45, 0.6], add: [0.42, 0.34, 0.42] },
+      scenery: [['tree', 0.28, 1.0], ['palm', 0.52, 0.7], ['bush', 0.72, 0.55], ['flowers', 0.86, 0.55], ['stone', 0.95, 0.55], ['torch', 1, 0.55]],
+      far: ['tree', 'palm'], dust: [rgb(0xF3D494), rgb(0xE8C987)], debris: [rgb(0x9AA5B1), rgb(0xA8703F), rgb(0x7ED957)]
+    },
+    // Polar dusk: a violet sky over a green horizon, a cold moon, snow falling.
+    snow: {
+      env: {
+        skyTop: rgb(0x1B1464), skyBottom: rgb(0x5CE0C4), fog: rgb(0xA6E6DE), glow: [0.8, 0.92, 1], sunAt: [0.24, 0.8],
+        sunDir: [-0.5, 0.62, 0.6], sun: [0.46, 0.5, 0.62], ambientSky: [0.5, 0.56, 0.78], ambientGround: [0.34, 0.38, 0.52],
+        fogNear: 40, fogFar: 96, curve: [0, 0.0016, 8]
+      },
+      cloud: { far: true, mul: [0.7, 0.8, 1], add: [0.16, 0.24, 0.36] }, haze: { far: true, mul: [0.5, 0.5, 0.8], add: [0.26, 0.4, 0.5] },
+      scenery: [['pine', 0.42, 0.9], ['bush', 0.62, 0.55], ['crystals', 0.78, 0.5], ['stone', 0.92, 0.55], ['torch', 1, 0.55]],
+      far: ['pine'], dust: [rgb(0xFFFFFF), rgb(0xDCE8F8)], debris: [rgb(0xB4C2D8), rgb(0xA8703F), rgb(0xFFFFFF)], snowfall: true
+    }
   };
-  var GOLD = [rgb(0xFFD23F), rgb(0xFFF1A8), rgb(0xFFB703)], DUST = [rgb(0xF3D494), rgb(0xE8C987)];
-  var DEBRIS = [rgb(0x9AA5B1), rgb(0xA8703F), rgb(0x7ED957)];
+  var GOLD = [rgb(0xFFD23F), rgb(0xFFF1A8), rgb(0xFFB703)], FLAKES = [rgb(0xFFFFFF)];
   var CONFETTI = [rgb(0xFF6B6B), rgb(0xFFD23F), rgb(0x4DABF7), rgb(0x7ED957), rgb(0xB388EB), rgb(0xFF7EB6)];
-  var CLOUD = { far: true, mul: [1, 0.86, 0.8], add: [0.3, 0.2, 0.16] }, HAZE = { far: true, mul: [0.5, 0.45, 0.6], add: [0.42, 0.34, 0.42] };
   var CLOUDS = [[-70, 30, -210, 1, 6], [10, 46, -240, 0.6, 8], [64, 24, -190, 1.3, 5], [-18, 17, -170, 0.9, 4], [100, 40, -260, 0.5, 8], [-110, 38, -250, 0.7, 7]];
   var SHADOW = { log: [0.95, 0.5], branch: [1.0, 0.3], rock: [0.95, 0.75] };
 
   function ease(t) { t = Math.min(1, Math.max(0, t)); return 1 - Math.pow(1 - t, 3); }
   function lerp(a, b, t) { return a + (b - a) * t; }
 
-  // Roadside props, laid out once from a fixed seed so every run shows the same jungle.
-  function scenery() {
+  // Roadside props, laid out once from a fixed seed so every run on an island shows the same roadside.
+  function scenery(look) {
     var props = [], seed = 7;
     function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
     for (var z = 0; z < LOOP; z += 3.2) for (var side = -1; side <= 1; side += 2) {
-      var pick = rnd(), type = pick < 0.28 ? 'tree' : pick < 0.52 ? 'palm' : pick < 0.72 ? 'bush' : pick < 0.86 ? 'flowers' : pick < 0.95 ? 'stone' : 'torch';
-      var near = type === 'torch' ? 4.0 : 4.2 + rnd() * 3.4;
-      props.push({ mesh: type, x: side * near, z: z + rnd() * 2, rot: rnd() * 6.28, scale: 0.85 + rnd() * 0.5, shadow: type === 'tree' ? 1.0 : type === 'palm' ? 0.7 : 0.55 });
-      if (rnd() < 0.5) props.push({ mesh: rnd() < 0.5 ? 'tree' : 'palm', x: side * (9.5 + rnd() * 7), z: z + rnd() * 3, rot: rnd() * 6.28, scale: 1.2 + rnd() * 0.9, shadow: 1.1 });
+      var pick = rnd(), row = look.scenery.filter(function (s) { return pick < s[1]; })[0];
+      var near = row[0] === 'torch' ? 4.0 : 4.2 + rnd() * 3.4;
+      props.push({ mesh: row[0], x: side * near, z: z + rnd() * 2, rot: rnd() * 6.28, scale: 0.85 + rnd() * 0.5, shadow: row[2] });
+      if (rnd() < 0.5) props.push({ mesh: look.far[(rnd() * look.far.length) | 0], x: side * (9.5 + rnd() * 7), z: z + rnd() * 3, rot: rnd() * 6.28, scale: 1.2 + rnd() * 0.9, shadow: 1.1 });
     }
     [[-21, 10], [23, 40], [-24, 66], [20, 88]].forEach(function (h) { props.push({ mesh: 'hill', x: h[0], z: h[1], rot: h[0] > 0 ? 0.3 : -0.2, scale: 1, shadow: 0 }); });
     return props;
@@ -36,10 +54,11 @@ var Runner = (function () {
 
   function create(app) {
     var r = app.renderer, meshes = app.meshes, cfg = app.config, host = app.host;
+    var look = LOOKS[app.world.id], ENV = look.env, DUST = look.dust, kit = Models.kit(r, app.outfit), animal = Actors[app.world.animal];
     var sim = new Sim.Simulation(cfg.seed, cfg.difficulty);
-    var props = scenery(), particles = new Actors.Particles(200), pose = {};
+    var props = scenery(look), particles = new Actors.Particles(200), flakes = new Actors.Particles(110), pose = {};
     var el = {}; ['hud', 'hearts', 'fill', 'dot', 'starCount', 'stars', 'score', 'combo', 'floats', 'banner', 'pauseBtn', 'chip', 'coach', 'center', 'pad', 'sheet', 'vignette'].forEach(function (id) { el[id] = document.getElementById(id); });
-    var v = { camX: 0, shake: 0, flashMs: 0, endMs: 0, ended: null, sheetShown: false, dustMs: 0, confettiMs: 0, landMs: 999, result: null, frozen: false, goMs: 0, lastCount: -1 };
+    var v = { camX: 0, shake: 0, flashMs: 0, endMs: 0, ended: null, sheetShown: false, dustMs: 0, confettiMs: 0, flakeMs: 0, landMs: 999, result: null, frozen: false, goMs: 0, lastCount: -1 };
     var debug = cfg.freezeAt !== undefined || cfg.freezeEnd !== undefined;
     var practiced = {}, shown = { stars: -1, hits: -1, fill: -1, score: -1, mult: 1 }, best = host.best();
 
@@ -116,7 +135,7 @@ var Runner = (function () {
       if (cfg.mode === 'practice') return sheet('Run complete', '', ['Practice runs earn no island stars.'], [{ label: 'Run again', primary: true, action: host.retry }, home], run);
       if (!res.settled) return sheet('Run complete', '', ['No island stars for this run.'], [home], run);
       sheet(cfg.demo ? 'Demo complete' : 'Mission complete', '',
-        [res.rescued ? 'You rescued the lost penguin.' : 'Supplies delivered to the penguin.'],
+        [res.rescued ? 'You rescued the lost ' + app.world.animal + '.' : 'Supplies delivered to the ' + app.world.animal + '.'],
         [{ label: 'Visit island', primary: true, action: host.island }, home], run, res.reward);
     }
 
@@ -183,7 +202,7 @@ var Runner = (function () {
           Sfx.play('combo');
         } else if (e.type === 'hit') {
           Sfx.play('hit'); host.haptic('bump'); if (!cfg.reducedMotion) { v.flashMs = 180; v.shake = 0.3; }
-          particles.emit(x, 0.9, -0.3, 14, { speed: 4, up: 2, life: 0.7, size: 0.18, colors: DEBRIS, drift: 4 });
+          particles.emit(x, 0.9, -0.3, 14, { speed: 4, up: 2, life: 0.7, size: 0.18, colors: look.debris, drift: 4 });
           if (!cfg.reducedMotion) { el.vignette.classList.remove('on'); void el.vignette.offsetWidth; el.vignette.classList.add('on'); }
         } else if (e.type === 'won' || e.type === 'lost') {
           v.ended = e.type; v.endMs = 0; Sfx.play(e.type === 'won' ? 'win' : 'lose');
@@ -230,11 +249,11 @@ var Runner = (function () {
     function drawWorld(scroll) {
       var offset = scroll % CHUNK;
       for (var k = 0; k < 16; k++) r.draw(meshes.ground, M.trs(0, 0, 16 - k * CHUNK + offset));
-      r.draw(meshes.mountain, M.trs(-62, -8, -330, 0, 0.15, 0), HAZE);
-      r.draw(meshes.mountain, M.trs(110, -10, -380, 0, -0.5, 0, 0.8), HAZE);
+      r.draw(meshes.mountain, M.trs(-62, -8, -330, 0, 0.15, 0), look.haze);
+      r.draw(meshes.mountain, M.trs(110, -10, -380, 0, -0.5, 0, 0.8), look.haze);
       for (var c = 0; c < CLOUDS.length; c++) {
         var cl = CLOUDS[c], cx = ((cl[0] + sim.runMs * 0.0012 * cl[3] + 130) % 260) - 130;
-        r.draw(meshes.cloud, M.trs(cx, cl[1], cl[2], 0, 0, 0, cl[4]), CLOUD);
+        r.draw(meshes.cloud, M.trs(cx, cl[1], cl[2], 0, 0, 0, cl[4]), look.cloud);
       }
       for (var i = 0; i < props.length; i++) {
         var p = props[i], z = (((scroll - p.z + 88) % LOOP) + LOOP) % LOOP - 88;
@@ -282,7 +301,7 @@ var Runner = (function () {
       var hop = Math.abs(Math.sin(sim.runMs * 0.008 + v.endMs * 0.008)) * (v.ended === 'won' ? 0.35 : 0.12);
       var join = v.ended === 'won' ? ease(v.endMs / 650) : 0, side = playerX() > 0.5 ? -1.15 : 1.15;
       var px = lerp(2.78, playerX() + side, join), pz = lerp(z + 1.0, 0.25, join);
-      Actors.penguin(r, meshes, M.trs(px, hop + Math.sin(join * Math.PI) * 0.6, pz, 0, Math.PI - 0.3 * (1 - join), Math.sin(v.endMs * 0.01) * 0.1), 0.5 + Math.sin(sim.runMs * 0.012 + v.endMs * 0.012) * 0.5);
+      animal(r, meshes, M.trs(px, hop + Math.sin(join * Math.PI) * 0.6, pz, 0, Math.PI - 0.3 * (1 - join), Math.sin(v.endMs * 0.01) * 0.1), 0.5 + Math.sin(sim.runMs * 0.012 + v.endMs * 0.012) * 0.5);
       shadow(px, pz, 0.36, 0.3);
     }
 
@@ -323,7 +342,7 @@ var Runner = (function () {
         yaw = -roll * 0.5;
         root = M.trs(x, y, 0, pitch, yaw, roll, 1, squash, 1);
       }
-      if (!blink) Actors.explorer(r, meshes, root, pose, opts);
+      if (!blink) Actors.explorer(r, kit, root, pose, opts);
     }
 
     function render() {
@@ -335,7 +354,7 @@ var Runner = (function () {
       ENV.curve[0] = cfg.reducedMotion ? 0 : Math.sin(sim.runMs * 0.00021) * 0.0011 * (1 - k);
       r.begin({ eye: eye, at: at, fov: 0.95 }, ENV);
       drawWorld(scroll); drawRows(); drawFinish(); drawPlayer(); drawStreaks();
-      particles.draw(r, meshes.cube);
+      particles.draw(r, meshes.cube); flakes.draw(r, meshes.cube);
       r.end();
     }
 
@@ -385,6 +404,12 @@ var Runner = (function () {
       }
       var playing = sim.status === 'running' || v.ended;
       if (playing) particles.update(dtMs / 1000);
+      if (look.snowfall && playing && !cfg.reducedMotion) {
+        // Snow drifts toward the camera with the ground, so it reads as running through it.
+        v.flakeMs += dtMs;
+        if (v.flakeMs > 45) { v.flakeMs = 0; flakes.emit(v.camX, 5.5, -16, 2, { spread: 16, speed: 0.6, up: -2.4, life: 2.4, size: 0.09, colors: FLAKES, gravity: 0.6, glow: 0.4, drift: v.ended ? 0 : 9 }); }
+        flakes.update(dtMs / 1000);
+      }
       v.camX = lerp(v.camX, playerX(), Math.min(1, dtMs * 0.008));
       v.shake = Math.max(0, v.shake - dtMs * 0.0012); v.flashMs = Math.max(0, v.flashMs - dtMs); v.goMs = Math.max(0, v.goMs - dtMs);
       render(); hud();
@@ -404,5 +429,5 @@ var Runner = (function () {
     return { frame: frame, pause: pause };
   }
 
-  return { create: create };
+  return { create: create, WORLDS: Object.keys(LOOKS) };
 })();
