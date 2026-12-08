@@ -1,6 +1,6 @@
 # Mischief Island
 
-An Android companion to AnkiDroid. A child answers a few questions from a parent-chosen AnkiDroid deck, plays a short runner game, and spends the stars on a local island. Questions are always answered in this app and saved in AnkiDroid; the game never changes a rating.
+An Android companion to AnkiDroid. A child answers a few questions from a parent-chosen AnkiDroid deck, plays a short 3D jungle run, and spends the stars decorating a 3D island. Questions are always answered in this app and saved in AnkiDroid; the game never changes a rating.
 
 **Status: live study works on one tested setup; it is not family-ready.** Live study with real AnkiDroid reviews has passed automated end-to-end tests on an Android 15 emulator with AnkiDroid **2.25.3** and synthetic cards. It has not been tried on a physical phone or with a real deck, and there is no signed family build yet. Do not hand it to a child until a parent has walked through it on the real device. See [docs/verification.md](docs/verification.md) for what is and is not proven.
 
@@ -33,5 +33,16 @@ If an answer could not be confirmed (for example the app was closed at the wrong
 ## Developer notes
 
 JDK 17 and Android SDK 35 are required for a local build: `./gradlew :app:testDebugUnitTest :app:lintDebug :app:lintRelease :app:assembleDebug`. Toolchain: Gradle 8.9 (checksum-validated wrapper), Android Gradle Plugin 8.7.3, Kotlin 2.0.21, minimum Android API 26. GitHub Actions is the canonical build.
+
+### The game page
+
+The runner and the island are one bundled web page in `app/src/main/assets/game`, drawn with a small hand-written WebGL renderer (no third-party library). The app shows it in a WebView that can load only those bundled files. Questions and answers stay on native screens and never enter that page.
+
+- `sim.js` holds the runner rules and nothing else. `node --test app/src/test/js/*.test.js` checks them; both workflows run it.
+- To see the game without building an APK, serve the folder and open it in a desktop browser:
+  `cd app/src/main/assets/game && python3 -m http.server 8765`, then `http://127.0.0.1:8765/index.html?scene=runner&mode=practice`. Arrow keys move, jump and slide. Use `scene=island` for the island and `mode=tutorial` or `mode=mission` for the other runs. In a browser the island uses stand-in data.
+- The emulator test `GameRenderTest` checks that home, runner and island start and draw inside the real app. Its screenshots are in the `instrumentation-reports-…` artifact under `game-screenshots/`.
+
+Art and font provenance: [ASSET_LICENSES.md](ASSET_LICENSES.md).
 
 The opt-in **AnkiDroid provider gate** (run **Android CI** manually with `anki_provider_gate` on) installs the pinned official AnkiDroid on a disposable emulator and runs the provider, rating, recovery, history, deck-selection and end-to-end live-flow tests described in [docs/anki-compatibility.md](docs/anki-compatibility.md). It never touches personal data. See `plan.md` for the product and verification contracts.
