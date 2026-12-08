@@ -56,16 +56,17 @@
     // The home screen backdrop fails quietly: the menu below it still works.
     document.getElementById('fallback').hidden = config.scene === 'backdrop';
     document.getElementById('hud').hidden = true;
+    document.getElementById('fallbackHome').addEventListener('click', function () { raw.home(); });
     raw.ready(false, String((e && e.message) || e) + ' | ' + navigator.userAgent);
     return;
   }
 
   var last = 0;
   function tick(now) {
+    requestAnimationFrame(tick);   // first, so one bad frame cannot stop the loop
     var dt = last ? Math.min(250, now - last) : 16;
     last = now;
     scene.frame(dt);
-    requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
   document.addEventListener('visibilitychange', function () { if (document.hidden) { last = 0; if (scene.pause) scene.pause(); } });

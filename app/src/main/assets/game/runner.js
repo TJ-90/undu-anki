@@ -78,7 +78,7 @@ var Runner = (function () {
       lines.forEach(function (text) { var p = document.createElement('p'); p.textContent = text; card.appendChild(p); });
       buttons.forEach(function (b) {
         var btn = document.createElement('button'); btn.className = 'btn' + (b.primary ? ' primary' : ''); btn.textContent = b.label;
-        btn.addEventListener('click', function () { Sfx.play('tap'); b.action(); });
+        btn.addEventListener('click', function () { if (card.used) return; card.used = true; Sfx.play('tap'); b.action(); });
         card.appendChild(btn);
       });
       el.sheet.appendChild(card); el.sheet.hidden = false;
@@ -152,9 +152,9 @@ var Runner = (function () {
           particles.emit((e.lane - 1) * LANE, 1.5, -0.4, 9, { speed: 3, up: 2.6, life: 0.5, size: 0.13, colors: GOLD, glow: 0.35, drift: 2 });
           el.stars.classList.remove('pop'); void el.stars.offsetWidth; el.stars.classList.add('pop');
         } else if (e.type === 'hit') {
-          Sfx.play('hit'); host.haptic('bump'); v.flashMs = 180; if (!cfg.reducedMotion) v.shake = 0.3;
+          Sfx.play('hit'); host.haptic('bump'); if (!cfg.reducedMotion) { v.flashMs = 180; v.shake = 0.3; }
           particles.emit(x, 0.9, -0.3, 14, { speed: 4, up: 2, life: 0.7, size: 0.18, colors: DEBRIS, drift: 4 });
-          el.vignette.classList.remove('on'); void el.vignette.offsetWidth; el.vignette.classList.add('on');
+          if (!cfg.reducedMotion) { el.vignette.classList.remove('on'); void el.vignette.offsetWidth; el.vignette.classList.add('on'); }
         } else if (e.type === 'won' || e.type === 'lost') {
           v.ended = e.type; v.endMs = 0; Sfx.play(e.type === 'won' ? 'win' : 'lose');
           el.hud.classList.add('ended');
@@ -232,8 +232,10 @@ var Runner = (function () {
 
     function drawPlayer() {
       var x = playerX(), y = jumpHeight(), root, squash = 1;
-      var blink = sim.invulnerableRemaining > 0 && !v.ended && Math.floor(sim.invulnerableRemaining / 90) % 2 === 1;
-      var opts = v.flashMs > 0 ? { add: [0.6, 0.6, 0.6] } : undefined;
+      // After a bump the runner blinks slowly (under three times a second); with reduced motion she is tinted instead.
+      var safe = sim.invulnerableRemaining > 0 && !v.ended;
+      var blink = safe && !cfg.reducedMotion && Math.floor(sim.invulnerableRemaining / 170) % 2 === 1;
+      var opts = v.flashMs > 0 ? { add: [0.6, 0.6, 0.6] } : safe && cfg.reducedMotion ? { add: [0.22, 0.22, 0.22] } : undefined;
       shadow(x, 0, 0.42 - y * 0.1, 0.36 - y * 0.09, 0.24 - y * 0.06);
       if (v.ended === 'won') {
         Actors.cheerPose(v.endMs, pose);

@@ -112,6 +112,6 @@ svg { display: block; }
 @keyframes shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
 
 .scene-backdrop #island-ui, .scene-backdrop #hud { display: none; }
-#fallback { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; padding: 24px; text-align: center; font-size: 20px; background: linear-gradient(#7fd0ff, #d4f5ff); }
+#fallback { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; background: linear-gradient(#7fd0ff, #d4f5ff); }
 
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; } }

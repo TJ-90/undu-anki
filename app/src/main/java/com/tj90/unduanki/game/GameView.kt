@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.HapticFeedbackConstants
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -67,6 +68,10 @@ class GameView(
     private val main = Handler(Looper.getMainLooper())
     private val web = WebView(context)
     private var outcome: RunOutcome? = null
+    private var destroyed = false
+    /** True once the page's renderer process has died; the view is then spent and must be replaced. */
+    var lost = false
+        private set
 
     init {
         web.settings.apply {
@@ -82,6 +87,11 @@ class GameView(
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse = serve(request.url)
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
+            // Without this, a renderer that dies (for example out of memory) takes the whole app down with it.
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                main.post { if (!destroyed) { lost = true; destroy(); listener.home() } }
+                return true
+            }
         }
         web.addJavascriptInterface(Bridge(), "Host")
         addView(web, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
@@ -89,13 +99,18 @@ class GameView(
     }
 
     /** Call from Activity.onPause: a run in progress shows its pause card and resumes with a countdown. */
-    fun pause() { pauseRun(); web.onPause() }
-    fun resume() { web.onResume() }
-    fun destroy() { removeAllViews(); web.removeJavascriptInterface("Host"); web.destroy() }
+    fun pause() { if (!destroyed) { pauseRun(); web.onPause() } }
+    fun resume() { if (!destroyed) web.onResume() }
+    fun destroy() {
+        if (destroyed) return
+        destroyed = true
+        main.removeCallbacksAndMessages(null)
+        removeAllViews(); web.removeJavascriptInterface("Host"); web.destroy()
+    }
 
     override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
         super.onWindowFocusChanged(hasWindowFocus)
-        if (!hasWindowFocus) pauseRun()
+        if (!hasWindowFocus && !destroyed) pauseRun()
     }
 
     private fun pauseRun() = web.evaluateJavascript("window.Game && window.Game.pause()", null)
@@ -126,13 +141,13 @@ class GameView(
             return JSONObject().put("settled", result.settled).put("reward", result.reward).put("rescued", result.rescued).toString()
         }
 
-        @JavascriptInterface fun retry() { main.post { listener.retry() } }
-        @JavascriptInterface fun home() { main.post { listener.home() } }
-        @JavascriptInterface fun island() { main.post { listener.visitIsland() } }
+        @JavascriptInterface fun retry() { main.post { if (!destroyed) listener.retry() } }
+        @JavascriptInterface fun home() { main.post { if (!destroyed) listener.home() } }
+        @JavascriptInterface fun island() { main.post { if (!destroyed) listener.visitIsland() } }
 
         @JavascriptInterface fun haptic(kind: String) {
             if (!config.haptics) return
-            main.post { performHapticFeedback(if (kind == "bump") HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.VIRTUAL_KEY) }
+            main.post { if (!destroyed) performHapticFeedback(if (kind == "bump") HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.VIRTUAL_KEY) }
         }
 
         @JavascriptInterface fun islandState(): String {

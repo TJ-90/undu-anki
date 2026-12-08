@@ -140,7 +140,8 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     private fun immersive(on: Boolean) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val controller = window.insetsController ?: return
+            // decorView creates the window's views if they do not exist yet; insetsController alone would not.
+            val controller = window.decorView.windowInsetsController ?: return
             if (on) {
                 controller.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 controller.hide(WindowInsets.Type.systemBars())
@@ -177,7 +178,7 @@ class MainActivity : Activity() {
         val state = island.snapshot()
         hero?.let { old ->
             (old.parent as? ViewGroup)?.removeView(old)
-            if (heroState == state) return old
+            if (heroState == state && !old.lost) return old
             old.destroy()
         }
         return GameView(this, GameConfig(scene = "backdrop", sound = false, haptics = false, reducedMotion = reducedMotion()), island, object : GameListener {})
