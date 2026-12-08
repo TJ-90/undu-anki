@@ -191,7 +191,7 @@ class MainActivity : Activity() {
         stage.addView(heroView(), FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         stage.addView(Style.text(this, "Mischief Island", 36f, 700, Color.WHITE).apply {
             gravity = Gravity.CENTER_HORIZONTAL
-            setShadowLayer(10f, 0f, 5f, Style.INK)
+            setShadowLayer(Style.dp(context, 2).toFloat(), 0f, Style.dp(context, 3).toFloat(), Style.INK)
             setPadding(0, Style.dp(context, 14), 0, 0)
         }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP))
         root.addView(stage, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.85f))

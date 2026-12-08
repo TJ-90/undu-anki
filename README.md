@@ -41,7 +41,7 @@ The runner and the island are one bundled web page in `app/src/main/assets/game`
 - `sim.js` holds the runner rules and nothing else. `node --test app/src/test/js/*.test.js` checks them; both workflows run it.
 - To see the game without building an APK, serve the folder and open it in a desktop browser:
   `cd app/src/main/assets/game && python3 -m http.server 8765`, then `http://127.0.0.1:8765/index.html?scene=runner&mode=practice`. Arrow keys move, jump and slide. Use `scene=island` for the island and `mode=tutorial` or `mode=mission` for the other runs. In a browser the island uses stand-in data.
-- The emulator test `GameRenderTest` checks that home, runner and island start and draw inside the real app. Its screenshots are in the `instrumentation-reports-…` artifact under `game-screenshots/`.
+- The emulator test `GameRenderTest` checks that home, runner and island load inside the real app and report whether they could draw. The Actions emulator has a software GPU and its WebView has no WebGL, so there the test ends as skipped and its screenshots (in the `instrumentation-reports-…` artifact under `game-screenshots/`) show the native screens and the no-graphics fallback. On a phone the same test requires all three scenes to draw.
 
 Art and font provenance: [ASSET_LICENSES.md](ASSET_LICENSES.md).
 
