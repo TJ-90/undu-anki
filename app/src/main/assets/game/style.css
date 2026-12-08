@@ -141,9 +141,9 @@ svg { display: block; }
 .slot.show { opacity: 1; transform: none; animation: bob 1s ease-in-out infinite; }
 @keyframes bob { 50% { margin-top: -27px; } }
 #tray { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 0 var(--bottom); display: flex; flex-direction: column; align-items: center; gap: 10px; }
-#tabs { display: flex; gap: 8px; }
-.tab { position: relative; padding: 4px 14px 6px; border-radius: 12px; border: 3px solid var(--ink); background: rgba(13, 16, 48, .78); color: var(--soft);
-  font-size: 17px; text-transform: uppercase; -webkit-text-stroke: 4px var(--ink); box-shadow: 0 4px 0 var(--ink); }
+#tabs { display: flex; gap: clamp(4px, 2vw, 8px); }
+.tab { position: relative; padding: 4px clamp(8px, 3.4vw, 14px) 6px; border-radius: 12px; border: 3px solid var(--ink); background: rgba(13, 16, 48, .78); color: var(--soft);
+  font-size: clamp(14px, 4.3vw, 17px); text-transform: uppercase; -webkit-text-stroke: 4px var(--ink); box-shadow: 0 4px 0 var(--ink); }
 .tab.on { background: linear-gradient(var(--gold-hi), var(--gold) 50%, #ffbf1f); color: var(--white); }
 .tab:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 .tab.new::after { content: ''; position: absolute; right: -6px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--pink); border: 3px solid var(--ink); }

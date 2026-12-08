@@ -40,8 +40,8 @@ var Island = (function () {
     var look = LOOKS[world.id], ENV = look.env, FIT = world.fit, animal = Actors[world.animal];
     var interactive = cfg.scene === 'island';
     var state = host.islandState(), tab = 'deco', selected = null, appear = {}, clock = 0, angle = 0.55, dragged = false, notice = null, noticeUntil = 0;
-    var kits = {}, kit = Models.kit(r, state.outfit), zoom = 0, twirl = 0, party = 0, flakeMs = 0;
-    var particles = new Actors.Particles(160), flakes = new Actors.Particles(90), pose = {}, labels = [], cards = {}, pictures = {};
+    var kits = {}, kit = Models.kit(r, state.outfit), zoom = 0, twirl = 0, party = 0, flakeMs = 0, later = 0;
+    var particles = new Actors.Particles(160), flakes = new Actors.Particles(50), pose = {}, labels = [], cards = {}, pictures = {};
     var el = {}; ['island-ui', 'homeBtn', 'island-title', 'wallet', 'walletCount', 'island-msg', 'slot-labels', 'putAway', 'tabs', 'shop', 'sheet'].forEach(function (id) { el[id] = document.getElementById(id); });
     document.body.className = interactive ? 'scene-island' : 'scene-backdrop';
 
@@ -52,7 +52,7 @@ var Island = (function () {
     function owns(id) { return state.owned.indexOf(id) >= 0; }
     function slotOf(id) { for (var s = 1; s <= 6; s++) if (state.placements[s] === id) return s; return 0; }
     function locked() { return islands().filter(function (i) { return !i.unlocked; })[0]; }
-    function before(island) { return islands()[islands().indexOf(island) - 1]; }
+    function before(island) { var list = islands(); for (var n = 1; n < list.length; n++) if (list[n].id === island.id) return list[n - 1]; }
 
     function camera() {
       var aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight), wide = aspect > 1;
@@ -165,13 +165,19 @@ var Island = (function () {
       el.sheet.hidden = false;
     }
     function sail(island) {
+      clearTimeout(later);   // an "island complete" card still on its way must not land on top of the journey
       card('Setting sail', 'calm', ['Next stop: ' + island.label + '.'], []);
-      // The host opens the island scene again on the other island; this page ends here.
-      setTimeout(function () { if (!host.travel(island.id)) { el.sheet.hidden = true; reload(); } }, cfg.reducedMotion ? 0 : 800);
+      // The host opens the island scene again on the other island; this page ends there. If it cannot, the
+      // card has no buttons, so it must come down again.
+      later = setTimeout(function () {
+        var left = false;
+        try { left = host.travel(island.id); } catch (e) { /* stay here */ }
+        if (!left) { el.sheet.hidden = true; reload(); say('The boat could not leave. Try again.'); }
+      }, cfg.reducedMotion ? 0 : 800);
     }
     function celebrate(island) {
       Sfx.play('win'); host.haptic('bump'); party = cfg.reducedMotion ? 0 : 2400;
-      setTimeout(function () {
+      later = setTimeout(function () {
         card('Island complete!', '', [find(islands(), world.id).label + ' is full. ' + island.label + ' is open now, and a lost ' + Models.world(island.id).animal + ' there needs your help.'],
           [{ label: 'Sail there', primary: true, action: function () { sail(island); } }, { label: 'Stay here', action: function () {} }]);
       }, cfg.reducedMotion ? 0 : 1300);
@@ -250,7 +256,8 @@ var Island = (function () {
         var root = add(el.shop, 'button', 'item'), img = add(root, 'img');
         img.src = pictures[item.id] || ''; img.alt = '';
         add(root, 'div', 'name', item.label);
-        root.addEventListener('click', function () { Sfx.unlock(); TRAY[tab].tap(item); });
+        // The save may have changed since this card was made, so the tap reads the item again.
+        root.addEventListener('click', function () { Sfx.unlock(); TRAY[tab].tap(find(TRAY[tab].items(), item.id)); });
         cards[item.id] = { root: root, tag: add(root, 'div', 'tag') };
       });
       refresh();

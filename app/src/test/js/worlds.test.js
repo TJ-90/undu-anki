@@ -14,6 +14,7 @@ for (const file of ['gl.js', 'models.js', 'actors.js', 'runner.js', 'island.js']
 }
 const { Models, Actors, Runner, Island } = vm.runInContext('({ Models: Models, Actors: Actors, Runner: Runner, Island: Island })', page);
 const renderer = { mesh: (builder) => builder.data.length / 9 };   // a mesh is stood in for by its vertex count
+const exact = { mesh: (builder) => Array.from(builder.data).join() };   // or by every vertex, where colours matter
 
 test('every island has its own world, look, animal and decorations', () => {
   for (const island of Rules.ISLANDS) {
@@ -34,7 +35,7 @@ test('every outfit has its own look', () => {
   const seen = new Set();
   for (const outfit of Rules.OUTFITS) {
     assert.ok(Models.OUTFITS.includes(outfit.id), 'no outfit ' + outfit.id);
-    const kit = Models.kit({ mesh: (builder) => Array.from(builder.data).join() }, outfit.id);
+    const kit = Models.kit(exact, outfit.id);
     assert.deepEqual(Object.keys(kit).sort(), ['arm', 'head', 'leg', 'torso']);
     seen.add(kit.head + kit.torso);
   }
@@ -44,6 +45,6 @@ test('every outfit has its own look', () => {
 test('an island or outfit this page does not know falls back to the first one', () => {
   assert.equal(Models.world('atlantis').id, Rules.ISLANDS[0].id);
   assert.equal(Models.world(undefined).id, Rules.ISLANDS[0].id);
-  assert.deepEqual(Models.kit(renderer, 'tuxedo'), Models.kit(renderer, Rules.OUTFITS[0].id));
+  assert.deepEqual(Models.kit(exact, 'tuxedo'), Models.kit(exact, Rules.OUTFITS[0].id));
   assert.deepEqual(Models.build(renderer, 'atlantis'), Models.build(renderer, Rules.ISLANDS[0].id));
 });

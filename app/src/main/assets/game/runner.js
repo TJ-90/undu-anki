@@ -56,7 +56,7 @@ var Runner = (function () {
     var r = app.renderer, meshes = app.meshes, cfg = app.config, host = app.host;
     var look = LOOKS[app.world.id], ENV = look.env, DUST = look.dust, kit = Models.kit(r, app.outfit), animal = Actors[app.world.animal];
     var sim = new Sim.Simulation(cfg.seed, cfg.difficulty);
-    var props = scenery(look), particles = new Actors.Particles(200), flakes = new Actors.Particles(110), pose = {};
+    var props = scenery(look), particles = new Actors.Particles(200), flakes = new Actors.Particles(60), pose = {};
     var el = {}; ['hud', 'hearts', 'fill', 'dot', 'starCount', 'stars', 'score', 'combo', 'floats', 'banner', 'pauseBtn', 'chip', 'coach', 'center', 'pad', 'sheet', 'vignette'].forEach(function (id) { el[id] = document.getElementById(id); });
     var v = { camX: 0, shake: 0, flashMs: 0, endMs: 0, ended: null, sheetShown: false, dustMs: 0, confettiMs: 0, flakeMs: 0, landMs: 999, result: null, frozen: false, goMs: 0, lastCount: -1 };
     var debug = cfg.freezeAt !== undefined || cfg.freezeEnd !== undefined;

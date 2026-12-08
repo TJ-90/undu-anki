@@ -50,9 +50,15 @@
       try { var n = +raw.bestScore(); return isFinite(n) && n >= 0 ? n : null; } catch (e) { return null; }
     },
     recordScore: function (score) { if (typeof raw.recordScore === 'function') raw.recordScore(score); },
-    islandState: function () { return JSON.parse(raw.islandState()); },
+    // Outfits and further islands are offered only by a host that can also change them; otherwise the island
+    // screen would sell an outfit it cannot put on.
+    islandState: function () {
+      var state = JSON.parse(raw.islandState());
+      if (typeof raw.wear !== 'function') delete state.outfits;
+      if (typeof raw.travel !== 'function') delete state.islands;
+      return state;
+    },
     buy: function (id) { return raw.buy(id); }, place: function (id, slot) { return raw.place(id, slot); }, unplace: function (slot) { return raw.unplace(slot); },
-    // Outfits and further islands: a host that has neither says so by leaving them out of islandState().
     wear: function (id) { return raw.wear(id); }, travel: function (id) { return raw.travel(id); }
   };
   // Which island she is on and what she wears. Every scene is dressed from the save; a host that cannot
