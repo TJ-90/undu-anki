@@ -9,6 +9,11 @@
   var INVULNERABLE_MS = 1200;
   var MAX_HITS = 3;
   var MAX_STARS = 20;
+  // Score: a row passed safely earns points, a jump or slide over its obstacle earns more, and every
+  // COMBO_ROWS clean rows in a row raise the multiplier (up to MAX_MULTIPLIER). A hit resets it.
+  var POINTS = { row: 10, trick: 25, star: 50, finish: 500, heart: 250 };
+  var COMBO_ROWS = 6;
+  var MAX_MULTIPLIER = 5;
   var DIFFICULTY = {
     easy: { warningMs: 1800, rowIntervalMs: 1400 },
     normal: { warningMs: 1400, rowIntervalMs: 1000 }
@@ -77,6 +82,10 @@
     this.pose = 'run';
     this.collisions = 0;
     this.stars = 0;
+    this.score = 0;
+    this.streak = 0;          // rows passed safely since the last hit
+    this.tricks = 0;          // obstacles cleared with a jump or a slide
+    this.topMultiplier = 1;
     this.status = 'running';
     this.countdownMs = 0;
     this.laneRemaining = 0;
@@ -88,6 +97,13 @@
   }
 
   Simulation.prototype.laneProgress = function () { return 1 - this.laneRemaining / LANE_MS; };
+  Simulation.prototype.multiplier = function () { return Math.min(MAX_MULTIPLIER, 1 + Math.floor(this.streak / COMBO_ROWS)); };
+
+  Simulation.prototype.earn = function (kind, lane) {
+    var points = POINTS[kind] * this.multiplier();
+    this.score += points;
+    this.events.push({ type: 'points', kind: kind, points: points, lane: lane });
+  };
 
   Simulation.prototype.act = function (action) {
     if (this.status !== 'running') return false;
@@ -141,15 +157,29 @@
     if (this.holdClock) return;
     this.elapsedMs += STEP_MS;
     // The finish wins over a collision on the same tick.
-    if (this.elapsedMs >= RUN_MS) { this.status = 'won'; this.events.push({ type: 'won' }); return; }
+    if (this.elapsedMs >= RUN_MS) {
+      this.status = 'won';
+      this.score += POINTS.finish + POINTS.heart * (MAX_HITS - this.collisions);
+      this.events.push({ type: 'won' });
+      return;
+    }
     while (this.nextRow < this.rows.length && this.rows[this.nextRow].contactMs <= this.elapsedMs) {
       var row = this.rows[this.nextRow++];
-      if (row.starLane === this.lane) { this.stars++; row.starTaken = true; this.events.push({ type: 'star', lane: this.lane }); }
+      if (row.starLane === this.lane) { this.stars++; row.starTaken = true; this.events.push({ type: 'star', lane: this.lane }); this.earn('star', this.lane); }
       var obstacle = row.lanes[this.lane];
-      var avoided = obstacle === null || (obstacle === 'log' && this.pose === 'jump') ||
-        (obstacle === 'branch' && this.pose === 'slide');
-      if (!avoided && this.invulnerableRemaining === 0) {
+      var trick = (obstacle === 'log' && this.pose === 'jump') || (obstacle === 'branch' && this.pose === 'slide');
+      if (obstacle === null || trick) {
+        if (trick) this.tricks++;
+        this.earn(trick ? 'trick' : 'row', this.lane);
+        var before = this.multiplier();
+        this.streak++;
+        if (this.multiplier() > before) {
+          this.topMultiplier = Math.max(this.topMultiplier, this.multiplier());
+          this.events.push({ type: 'combo', multiplier: this.multiplier() });
+        }
+      } else if (this.invulnerableRemaining === 0) {
         this.collisions++;
+        this.streak = 0;
         this.invulnerableRemaining = INVULNERABLE_MS;
         row.hitLane = this.lane;
         this.events.push({ type: 'hit', obstacle: obstacle });
@@ -160,7 +190,7 @@
 
   var api = {
     STEP_MS: STEP_MS, RUN_MS: RUN_MS, LANE_MS: LANE_MS, POSE_MS: POSE_MS, INVULNERABLE_MS: INVULNERABLE_MS,
-    MAX_HITS: MAX_HITS, MAX_STARS: MAX_STARS, DIFFICULTY: DIFFICULTY,
+    MAX_HITS: MAX_HITS, MAX_STARS: MAX_STARS, DIFFICULTY: DIFFICULTY, POINTS: POINTS, COMBO_ROWS: COMBO_ROWS, MAX_MULTIPLIER: MAX_MULTIPLIER,
     generateRows: generateRows, swipe: swipe, Simulation: Simulation
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Sim = api;

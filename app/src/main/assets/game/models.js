@@ -3,11 +3,11 @@ var Models = (function () {
   'use strict';
   var B = G3.Builder, PI = Math.PI;
   var C = {
-    skin: 0xF7C9A0, hair: 0x6B4226, hat: 0xF6B93B, hatBand: 0xE55039, eye: 0x2D2A32, white: 0xFFFFFF,
-    cheek: 0xFF9AA2, mouth: 0xC44536, shirt: 0xFF6B6B, shorts: 0x3B6FB6, scarf: 0x2EC4B6, pack: 0x4CAF50,
-    packDark: 0x388E3C, packPocket: 0xF6B93B, roll: 0xE76F51, boot: 0x8D5A2B, sock: 0xFFF3E0,
+    skin: 0xE9B48A, hair: 0x3B2416, hat: 0xF6B93B, hatBand: 0xE55039, eye: 0x2D2A32, white: 0xFFFFFF,
+    cheek: 0xFF9AA2, mouth: 0x8E3B2E, cap: 0x1F2A5C, capBrim: 0xFF8A1F, jacket: 0x14A3A1, jacketDark: 0x0E7C7B, stripe: 0xF4F1E8,
+    tights: 0x232845, sole: 0xFF8A1F, pack: 0x2E3547, packDark: 0x1C2130, packPocket: 0xFF8A1F, sock: 0xF4F1E8,
     peng: 0x34495E, pengLight: 0x4A6583, orange: 0xFFA62B, red: 0xE63946,
-    grass: 0x7ED957, grassDark: 0x6CC94B, path: 0xF3D494, pathAlt: 0xEBC783, curb: 0xC9CED6, curbDark: 0xAEB5BF,
+    grass: 0x63C443, grassDark: 0x57B53A, path: 0xB7A595, pathAlt: 0xA8968A, groove: 0x6E6159, curb: 0x6F6A80, curbDark: 0x5C576C,
     trunk: 0x9C6B43, trunkDark: 0x7E5333, leaf: 0x43B455, leafDark: 0x2F9648, leafLight: 0x76D36A,
     palmTrunk: 0xB08457, palmLeaf: 0x4CC35A, palmLeafLight: 0x7FDB6A, coconut: 0x6D4C2F,
     rock: 0x9AA5B1, rockLight: 0xB7C0CA, rockDark: 0x7B8794, moss: 0x7ED957,
@@ -18,28 +18,29 @@ var Models = (function () {
     cloud: 0xFFFFFF, hill: 0x5FBF57, hillDark: 0x4BA84A, flame: 0xFFB703, plot: 0xE9D8A6, plotEdge: 0xCDB97F
   };
 
+  // Proportions for an older kid: head about a third of her height, long legs, sporty kit.
   function explorer() {
     var head = new B();
-    head.box(0.56, 0.48, 0.5, C.skin, 0, 0, 0, 0.9);
-    head.box(0.62, 0.42, 0.16, C.hair, 0, 0.12, 0.24).box(0.62, 0.14, 0.56, C.hair, 0, 0.42, 0.02);
-    head.box(0.08, 0.3, 0.4, C.hair, -0.3, 0.2, 0.08).box(0.08, 0.3, 0.4, C.hair, 0.3, 0.2, 0.08);
-    head.box(0.2, 0.38, 0.18, C.hair, 0, -0.16, 0.4).box(0.24, 0.08, 0.22, C.hatBand, 0, 0.2, 0.4);   // ponytail and tie
-    head.box(0.9, 0.06, 0.86, C.hat, 0, 0.52, 0).box(0.56, 0.22, 0.52, C.hat, 0, 0.58, 0).box(0.58, 0.08, 0.54, C.hatBand, 0, 0.58, 0);
+    head.box(0.44, 0.42, 0.42, C.skin, 0, 0, 0, 0.9);
+    head.box(0.48, 0.36, 0.12, C.hair, 0, 0.1, 0.19).box(0.06, 0.26, 0.34, C.hair, -0.24, 0.14, 0.04).box(0.06, 0.26, 0.34, C.hair, 0.24, 0.14, 0.04);
+    head.box(0.16, 0.3, 0.14, C.hair, 0, 0.0, 0.3).box(0.13, 0.22, 0.12, C.hair, 0, -0.18, 0.34).box(0.18, 0.06, 0.16, C.capBrim, 0, 0.26, 0.3);   // ponytail through the cap
+    head.box(0.5, 0.16, 0.48, C.cap, 0, 0.36, 0).box(0.42, 0.08, 0.4, C.cap, 0, 0.5, 0).box(0.46, 0.04, 0.26, C.capBrim, 0, 0.36, -0.33);
+    head.box(0.1, 0.1, 0.02, C.capBrim, 0, 0.42, 0.24, 1);
     [-1, 1].forEach(function (s) {
-      head.box(0.1, 0.14, 0.03, C.eye, s * 0.13, 0.18, -0.26, 1).box(0.04, 0.05, 0.02, C.white, s * 0.13 - 0.02, 0.26, -0.275, 1);
-      head.box(0.1, 0.06, 0.02, C.cheek, s * 0.21, 0.09, -0.255, 1);
+      head.box(0.07, 0.1, 0.03, C.eye, s * 0.1, 0.17, -0.215, 1).box(0.11, 0.03, 0.02, C.hair, s * 0.1, 0.27, -0.215, 1);
     });
-    head.box(0.14, 0.04, 0.02, C.mouth, 0, 0.07, -0.255, 1);
+    head.box(0.1, 0.03, 0.02, C.mouth, 0, 0.07, -0.215, 1);
 
     var torso = new B();
-    torso.box(0.5, 0.17, 0.3, C.shorts, 0, 0, 0).box(0.52, 0.31, 0.32, C.shirt, 0, 0.16, 0).box(0.42, 0.07, 0.36, C.scarf, 0, 0.44, 0);
-    torso.box(0.4, 0.38, 0.2, C.pack, 0, 0.08, 0.26).box(0.26, 0.15, 0.05, C.packPocket, 0, 0.13, 0.37).box(0.46, 0.13, 0.15, C.roll, 0, 0.46, 0.26);
-    torso.box(0.07, 0.31, 0.02, C.packDark, -0.15, 0.16, -0.17, 1).box(0.07, 0.31, 0.02, C.packDark, 0.15, 0.16, -0.17, 1);
+    torso.box(0.42, 0.18, 0.28, C.tights, 0, 0, 0).box(0.46, 0.4, 0.3, C.jacket, 0, 0.16, 0).box(0.48, 0.06, 0.32, C.jacketDark, 0, 0.16, 0);
+    torso.box(0.3, 0.07, 0.32, C.jacketDark, 0, 0.53, 0).box(0.04, 0.34, 0.02, C.stripe, 0, 0.2, -0.155, 1);
+    torso.box(0.36, 0.36, 0.18, C.pack, 0, 0.14, 0.24).box(0.24, 0.12, 0.04, C.packPocket, 0, 0.2, 0.34).box(0.36, 0.04, 0.19, C.packPocket, 0, 0.46, 0.24);
+    torso.box(0.06, 0.34, 0.02, C.packDark, -0.13, 0.2, -0.16, 1).box(0.06, 0.34, 0.02, C.packDark, 0.13, 0.2, -0.16, 1);
 
     var arm = new B();
-    arm.box(0.16, 0.15, 0.18, C.shirt, 0, -0.15, 0).box(0.13, 0.27, 0.15, C.skin, 0, -0.42, 0);
+    arm.box(0.14, 0.32, 0.15, C.jacket, 0, -0.32, 0).box(0.145, 0.04, 0.155, C.stripe, 0, -0.18, 0).box(0.12, 0.12, 0.13, C.skin, 0, -0.44, 0);
     var leg = new B();
-    leg.box(0.19, 0.2, 0.2, C.skin, 0, -0.2, 0).box(0.2, 0.08, 0.21, C.sock, 0, -0.28, 0).box(0.22, 0.14, 0.3, C.boot, 0, -0.42, -0.04);
+    leg.box(0.17, 0.42, 0.18, C.tights, 0, -0.42, 0).box(0.17, 0.06, 0.18, C.sock, 0, -0.46, 0).box(0.2, 0.08, 0.3, C.white, 0, -0.54, -0.05).box(0.21, 0.04, 0.31, C.sole, 0, -0.56, -0.05);
     return { head: head, torso: torso, arm: arm, leg: leg };
   }
 
@@ -48,7 +49,6 @@ var Models = (function () {
     body.box(0.52, 0.5, 0.44, C.peng, 0, 0.08, 0).box(0.46, 0.36, 0.42, C.peng, 0, 0.58, 0);
     body.box(0.36, 0.4, 0.04, C.white, 0, 0.12, -0.225, 1).box(0.34, 0.22, 0.04, C.white, 0, 0.62, -0.215, 1);
     body.box(0.07, 0.09, 0.03, C.eye, -0.09, 0.72, -0.235, 1).box(0.07, 0.09, 0.03, C.eye, 0.09, 0.72, -0.235, 1);
-    body.box(0.07, 0.04, 0.02, C.cheek, -0.14, 0.65, -0.24, 1).box(0.07, 0.04, 0.02, C.cheek, 0.14, 0.65, -0.24, 1);
     body.box(0.13, 0.06, 0.12, C.orange, 0, 0.64, -0.27).box(0.17, 0.08, 0.24, C.orange, -0.14, 0, -0.07).box(0.17, 0.08, 0.24, C.orange, 0.14, 0, -0.07);
     body.box(0.54, 0.09, 0.46, C.red, 0, 0.53, 0).box(0.11, 0.22, 0.04, C.red, 0.17, 0.33, -0.24);
     var flipper = new B();
@@ -83,11 +83,10 @@ var Models = (function () {
     var b = new B();
     b.at(0, 0, 0, 0, 0.22, 0);
     b.box(1.2, 1.25, 0.95, C.rock, 0, 0, 0);
-    [-1, 1].forEach(function (s) {
-      b.box(0.24, 0.26, 0.04, C.white, s * 0.24, 0.62, 0.49, 1).box(0.1, 0.13, 0.03, C.eye, s * 0.21, 0.64, 0.515, 1);
-      b.at(s * 0.24, 0.93, 0.5, 0, 0, s * -0.35).box(0.3, 0.07, 0.04, C.rockDark, 0, 0, 0, 1).pop();
+    // A zigzag crack down the face.
+    [[-0.22, 0.9, 0.5], [-0.12, 0.66, -0.45], [-0.22, 0.42, 0.4], [0.3, 0.34, -0.5]].forEach(function (c) {
+      b.at(c[0], c[1], 0.48, 0, 0, c[2]).box(0.05, 0.3, 0.04, C.rockDark, 0, -0.15, 0, 1).pop();
     });
-    b.box(0.3, 0.06, 0.04, C.rockDark, 0, 0.36, 0.49, 1);
     b.pop();
     b.at(0.12, 1.2, -0.05, 0, -0.35, 0.08).box(0.78, 0.55, 0.7, C.rockLight, 0, 0, 0).pop();
     b.box(0.5, 0.45, 0.5, C.rockDark, -0.58, 0, 0.32).box(0.36, 0.3, 0.36, C.rockLight, 0.6, 0, 0.36);
@@ -165,8 +164,10 @@ var Models = (function () {
       b.face([[2.9, 0, z0], [34, 0, z0], [34, 0, z1], [2.9, 0, z1]], band);
       for (var lane = 0; lane < 3; lane++) {
         var x0 = -2.4 + lane * 1.6;
-        b.face([[x0, 0.03, z0], [x0 + 1.6, 0.03, z0], [x0 + 1.6, 0.03, z1], [x0, 0.03, z1]], p[(i + lane) & 1]);
+        b.face([[x0, 0.03, z0], [x0 + 1.6, 0.03, z0], [x0 + 1.6, 0.03, z1 + 0.06], [x0, 0.03, z1 + 0.06]], p[(i + lane * 3) % 2]);
+        b.face([[x0, 0.03, z1 + 0.06], [x0 + 1.6, 0.03, z1 + 0.06], [x0 + 1.6, 0.03, z1], [x0, 0.03, z1]], G3.rgb(C.groove));
       }
+      [-0.8, 0.8].forEach(function (x) { b.face([[x - 0.04, 0.035, z0], [x + 0.04, 0.035, z0], [x + 0.04, 0.035, z1], [x - 0.04, 0.035, z1]], G3.rgb(C.groove)); });
       b.face([[-2.9, 0.03, z0], [-2.4, 0.03, z0], [-2.4, 0.03, z1], [-2.9, 0.03, z1]], p[1]);
       b.face([[2.4, 0.03, z0], [2.9, 0.03, z0], [2.9, 0.03, z1], [2.4, 0.03, z1]], p[1]);
       b.box(0.3, 0.16, 1.8, i & 1 ? C.curb : C.curbDark, -3.02, 0, z0 - 1).box(0.3, 0.16, 1.8, i & 1 ? C.curbDark : C.curb, 3.02, 0, z0 - 1);

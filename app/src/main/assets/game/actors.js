@@ -7,13 +7,13 @@ var Actors = (function () {
   // lean (torso pitch), head (pitch), turn (head yaw), bob (lift). All optional.
   function explorer(r, meshes, root, pose, opts) {
     var p = pose || {}, bob = p.bob || 0;
-    var hips = M.mul(root, M.trs(0, 0.42 + bob, 0, p.lean || 0, 0, 0));
+    var hips = M.mul(root, M.trs(0, 0.56 + bob, 0, p.lean || 0, 0, 0));
     r.draw(meshes.torso, hips, opts);
-    r.draw(meshes.head, M.mul(hips, M.trs(0, 0.5, 0, p.head || 0, p.turn || 0, 0)), opts);
-    r.draw(meshes.arm, M.mul(hips, M.trs(-0.34, 0.47, 0, p.armL || 0, 0, -(p.spreadL || 0))), opts);
-    r.draw(meshes.arm, M.mul(hips, M.trs(0.34, 0.47, 0, p.armR || 0, 0, p.spreadR || 0)), opts);
-    r.draw(meshes.leg, M.mul(root, M.trs(-0.13, 0.42 + bob, 0, p.legL || 0, 0, 0)), opts);
-    r.draw(meshes.leg, M.mul(root, M.trs(0.13, 0.42 + bob, 0, p.legR || 0, 0, 0)), opts);
+    r.draw(meshes.head, M.mul(hips, M.trs(0, 0.6, 0, p.head || 0, p.turn || 0, 0)), opts);
+    r.draw(meshes.arm, M.mul(hips, M.trs(-0.3, 0.52, 0, p.armL || 0, 0, -(p.spreadL || 0))), opts);
+    r.draw(meshes.arm, M.mul(hips, M.trs(0.3, 0.52, 0, p.armR || 0, 0, p.spreadR || 0)), opts);
+    r.draw(meshes.leg, M.mul(root, M.trs(-0.11, 0.56 + bob, 0, p.legL || 0, 0, 0)), opts);
+    r.draw(meshes.leg, M.mul(root, M.trs(0.11, 0.56 + bob, 0, p.legR || 0, 0, 0)), opts);
   }
 
   function runPose(ms, out) {

@@ -135,3 +135,61 @@ test('long ticket seeds are accepted as text', () => {
   assert.deepEqual(a, Sim.generateRows('1733642000123', 'easy'));
   assert.notDeepEqual(a, b);
 });
+
+// Plays each row in the lane `choose(row)` picks, arriving 400 ms early.
+const play = (sim, rows, choose) => {
+  for (const row of rows) {
+    while (sim.elapsedMs < row.contactMs - 400 && sim.status === 'running') sim.advance(10);
+    const target = choose(row);
+    while (sim.lane !== target && sim.status === 'running') { sim.act(sim.lane < target ? 'right' : 'left'); advance(sim, 150); }
+    while (sim.elapsedMs < row.contactMs && sim.status === 'running') sim.advance(10);
+  }
+};
+
+test('clean rows raise the multiplier every six, a hit resets it, and the score repeats for the same play', () => {
+  const sim = new Sim.Simulation(12, 'normal');
+  const open = row => row.lanes.indexOf(null);
+  play(sim, sim.rows.slice(0, Sim.COMBO_ROWS * 2), open);
+  assert.equal(sim.collisions, 0);
+  assert.equal(sim.multiplier(), 3);
+  const scored = sim.score;
+  assert.ok(scored >= Sim.COMBO_ROWS * 2 * Sim.POINTS.row);
+
+  const blocked = sim.rows[Sim.COMBO_ROWS * 2];
+  play(sim, [blocked], row => row.lanes.findIndex(lane => lane === 'rock' || lane === 'log' || lane === 'branch'));
+  assert.equal(sim.collisions, 1);
+  assert.equal(sim.multiplier(), 1);
+  assert.equal(sim.score, scored, 'a hit row earns nothing');
+
+  const replay = new Sim.Simulation(12, 'normal');
+  play(replay, replay.rows.slice(0, Sim.COMBO_ROWS * 2), open);
+  assert.equal(replay.score, scored);
+});
+
+test('a jump over a log scores more than stepping round it', () => {
+  const seed = seedWhere('easy', rows => rows[0].lanes[1] === 'log' && rows[0].starLane !== 1);
+  const score = action => {
+    const sim = new Sim.Simulation(seed, 'easy');
+    advance(sim, sim.rows[0].contactMs - 300);
+    if (action === 'jump') sim.act('jump');
+    else { sim.act(sim.rows[0].lanes[0] === null ? 'left' : 'right'); }
+    advance(sim, 300);
+    return { points: sim.score, tricks: sim.tricks, collisions: sim.collisions, star: sim.stars };
+  };
+  const jumped = score('jump');
+  assert.deepEqual([jumped.collisions, jumped.tricks], [0, 1]);
+  assert.equal(jumped.points, Sim.POINTS.trick);
+  const stepped = score('step');
+  assert.equal(stepped.collisions, 0);
+  assert.equal(stepped.tricks, 0);
+  assert.equal(stepped.points, Sim.POINTS.row + stepped.star * Sim.POINTS.star);
+});
+
+test('finishing adds the finish bonus and a bonus for each heart left', () => {
+  const sim = new Sim.Simulation(12, 'normal');
+  play(sim, sim.rows, row => row.lanes.indexOf(null));
+  const before = sim.score;
+  while (sim.status === 'running') sim.advance(10);
+  assert.equal(sim.status, 'won');
+  assert.equal(sim.score - before, Sim.POINTS.finish + Sim.POINTS.heart * Sim.MAX_HITS);
+});

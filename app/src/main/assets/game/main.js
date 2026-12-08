@@ -16,6 +16,7 @@
 
   // Browser stand-in for the Android host, so the game can be played and checked on a desktop.
   var mock = (function () {
+    var best = +(q.get('best') || 0);
     var state = { stars: 85, rescued: true, owned: ['flowers', 'palm_tree', 'lantern'], placements: { '2': 'palm_tree', '4': 'flowers' } };
     try { if (q.get('state')) state = JSON.parse(q.get('state')); } catch (e) { /* keep the default */ }
     var catalog = [['flowers', 'Flowers', 10], ['lantern', 'Lantern', 15], ['beach_ball', 'Beach ball', 20], ['palm_tree', 'Palm tree', 25], ['hammock', 'Hammock', 30], ['treehouse', 'Treehouse', 50]]
@@ -25,6 +26,7 @@
       runFinished: function (won, stars) { return JSON.stringify({ settled: won && config.mode === 'mission', reward: 10 + Math.min(20, stars), rescued: true }); },
       retry: function () { location.reload(); }, home: function () { location.reload(); }, island: function () { location.search = '?scene=island'; },
       haptic: function () {}, ready: function () {},
+      bestScore: function () { return best; }, recordScore: function (score) { best = Math.max(best, score); },
       islandState: function () { return JSON.stringify({ stars: state.stars, rescued: state.rescued, owned: state.owned, placements: state.placements, catalog: catalog }); },
       buy: function (id) { if (state.owned.indexOf(id) >= 0 || state.stars < price(id)) return false; state.stars -= price(id); state.owned.push(id); return true; },
       place: function (id, slot) {
@@ -40,6 +42,9 @@
     runFinished: function (won, stars) { return JSON.parse(raw.runFinished(won, stars)); },
     retry: function () { raw.retry(); }, home: function () { raw.home(); }, island: function () { raw.island(); },
     haptic: function (kind) { raw.haptic(kind); },
+    // Older hosts keep no score: the page then shows no best and saves nothing.
+    best: function () { return typeof raw.bestScore === 'function' ? +raw.bestScore() || 0 : 0; },
+    recordScore: function (score) { if (typeof raw.recordScore === 'function') raw.recordScore(score); },
     islandState: function () { return JSON.parse(raw.islandState()); },
     buy: function (id) { return raw.buy(id); }, place: function (id, slot) { return raw.place(id, slot); }, unplace: function (slot) { return raw.unplace(slot); }
   };

@@ -26,14 +26,17 @@
     <div id="hearts" class="pill" aria-label="Lives">
       <svg viewBox="0 0 24 24"><use href="#i-heart"/></svg><svg viewBox="0 0 24 24"><use href="#i-heart"/></svg><svg viewBox="0 0 24 24"><use href="#i-heart"/></svg>
     </div>
-    <div id="progress" aria-label="Distance to the finish">
-      <div id="fill"></div><div id="dot"></div>
-      <svg id="flag" viewBox="0 0 24 24"><use href="#i-flag"/></svg>
-    </div>
+    <div id="scorebox"><div id="score" aria-label="Score">0</div><div id="combo">x2</div></div>
     <div id="stars" class="pill"><svg viewBox="0 0 24 24"><use href="#i-star"/></svg><b id="starCount">0</b></div>
     <button id="pauseBtn" class="round" aria-label="Pause"><svg viewBox="0 0 24 24"><use href="#i-pause"/></svg></button>
   </div>
+  <div id="progress" aria-label="Distance to the finish">
+    <div id="fill"></div><div id="dot"></div>
+    <svg id="flag" viewBox="0 0 24 24"><use href="#i-flag"/></svg>
+  </div>
   <div id="chip" hidden></div>
+  <div id="floats"></div>
+  <div id="banner"></div>
   <div id="center" hidden></div>
   <div id="coach" hidden></div>
   <div id="pad">
@@ -63,7 +66,7 @@
 </div>
 
 <div id="sheet" hidden></div>
-<div id="fallback" hidden><div class="card"><h1>Oh no!</h1><p>This device could not start the game graphics.</p><button id="fallbackHome" class="btn primary">Home</button></div></div>
+<div id="fallback" hidden><div class="card calm"><h1>No graphics</h1><p>This device could not start the game graphics.</p><button id="fallbackHome" class="btn primary">Home</button></div></div>
 
 <script src="sim.js"></script>
 <script src="gl.js"></script>

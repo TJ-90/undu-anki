@@ -45,6 +45,7 @@ var Sfx = (function () {
     go: function () { tone('triangle', 988, 988, 0, 0.3, 0.28); tone('triangle', 1319, 1319, 0.02, 0.3, 0.18); },
     win: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone('triangle', f, f, i * 0.11, 0.3, 0.26); tone('square', f / 2, f / 2, i * 0.11, 0.2, 0.05); }); },
     lose: function () { [392, 330, 262].forEach(function (f, i) { tone('triangle', f, f * 0.97, i * 0.17, 0.3, 0.22); }); },
+    combo: function () { [659, 880, 1175].forEach(function (f, i) { tone('square', f, f * 1.02, i * 0.055, 0.12, 0.07); tone('triangle', f, f, i * 0.055, 0.14, 0.2); }); noise(0, 0.2, 0.12, 3000); },
     tap: function () { tone('triangle', 700, 900, 0, 0.06, 0.14); },
     buy: function () { [784, 988, 1175, 1568].forEach(function (f, i) { tone('triangle', f, f, i * 0.06, 0.16, 0.22); }); },
     place: function () { tone('triangle', 300, 520, 0, 0.14, 0.24); noise(0.02, 0.1, 0.2, 800); },
