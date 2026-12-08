@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Mischief Island</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21C6 16.5 2 13 2 8.5 2 5.4 4.4 3 7.5 3c1.8 0 3.4.9 4.5 2.3C13.1 3.9 14.7 3 16.5 3 19.6 3 22 5.4 22 8.5c0 4.5-4 8-10 12.5z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.4 5.9 20.8l1.4-6.8L2.2 9.3l6.9-.8z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="2"/><rect x="14" y="4" width="5" height="16" rx="2"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 3.5l8.5 9.5h-5v7.5h-7V13h-5z"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 2.5h2v19H5z"/><path d="M8 4h11l-2.8 4L19 12H8z"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M12 3l9.5 8.5h-2.5V21h-5v-6h-4v6H5v-9.5H2.5z"/></symbol>
+  </defs>
+</svg>
+
+<canvas id="view"></canvas>
+<div id="vignette"></div>
+
+<div id="hud" hidden>
+  <div id="top">
+    <div id="hearts" class="pill" aria-label="Lives">
+      <svg viewBox="0 0 24 24"><use href="#i-heart"/></svg><svg viewBox="0 0 24 24"><use href="#i-heart"/></svg><svg viewBox="0 0 24 24"><use href="#i-heart"/></svg>
+    </div>
+    <div id="progress" aria-label="Distance to the finish">
+      <div id="fill"></div><div id="dot"></div>
+      <svg id="flag" viewBox="0 0 24 24"><use href="#i-flag"/></svg>
+    </div>
+    <div id="stars" class="pill"><svg viewBox="0 0 24 24"><use href="#i-star"/></svg><b id="starCount">0</b></div>
+    <button id="pauseBtn" class="round" aria-label="Pause"><svg viewBox="0 0 24 24"><use href="#i-pause"/></svg></button>
+  </div>
+  <div id="chip" hidden></div>
+  <div id="center" hidden></div>
+  <div id="coach" hidden></div>
+  <div id="pad">
+    <div class="pad-group">
+      <button class="round big" data-act="left" aria-label="Move left"><svg viewBox="0 0 24 24" style="transform:rotate(-90deg)"><use href="#i-arrow"/></svg></button>
+      <button class="round big" data-act="right" aria-label="Move right"><svg viewBox="0 0 24 24" style="transform:rotate(90deg)"><use href="#i-arrow"/></svg></button>
+    </div>
+    <div class="pad-group">
+      <button class="round big" data-act="slide" aria-label="Slide"><svg viewBox="0 0 24 24" style="transform:rotate(180deg)"><use href="#i-arrow"/></svg></button>
+      <button class="round big jump" data-act="jump" aria-label="Jump"><svg viewBox="0 0 24 24"><use href="#i-arrow"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<div id="island-ui" hidden>
+  <div id="island-top">
+    <button id="homeBtn" class="round" aria-label="Home"><svg viewBox="0 0 24 24"><use href="#i-home"/></svg></button>
+    <div id="island-title"></div>
+    <div id="wallet" class="pill"><svg viewBox="0 0 24 24"><use href="#i-star"/></svg><b id="walletCount">0</b></div>
+  </div>
+  <div id="island-msg"></div>
+  <div id="slot-labels"></div>
+  <div id="tray">
+    <button id="putAway" class="btn small" hidden>Put away</button>
+    <div id="shop"></div>
+  </div>
+</div>
+
+<div id="sheet" hidden></div>
+<div id="fallback" hidden>This device could not start the game graphics.</div>
+
+<script src="sim.js"></script>
+<script src="gl.js"></script>
+<script src="models.js"></script>
+<script src="actors.js"></script>
+<script src="audio.js"></script>
+<script src="runner.js"></script>
+<script src="island.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
