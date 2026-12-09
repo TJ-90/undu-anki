@@ -1,5 +1,35 @@
 # Verification status
 
+## Branch `older-look`: second island, outfits and best score in the app (2026-12-09)
+
+Verified commit: `22e21e71617a9ad9e53d702e1f50c032a6e719b3`. Later commits on the branch change only docs. Not merged to `main`.
+
+[Android CI run 48353747015](https://github.com/TJ-90/undu-anki/actions/runs/48353747015) (manual dispatch, AnkiDroid provider gate on, Android 15 emulator, synthetic data). All 3 jobs pass. The emulator suite ran 22 tests with 0 failures and 5 skipped: the 3D render test, and four AnkiDroid tests that the gate job then runs with AnkiDroid installed.
+
+| Check | Result |
+|---|---|
+| Runner and island rules under node (30 tests, one of which requires the Kotlin catalogue to equal the page's), Kotlin unit tests, `lintDebug`, `lintRelease`, `assembleDebug` | pass |
+| `SaveMigrationTest`: three older saves upgrade to schema 3 with every row kept. A schema 1 save; a schema 2 save with a full, rescued island, one paid ticket and one earned ticket; a schema 2 save with decorations on spots 2 and 5 and no rescue yet. The upgraded tables equal a fresh install's | pass |
+| `HostParityTest`: 41 scripted moves (buy, place, take back, wear, sail, finish a mission; allowed and refused) get the same answer and leave the same island state in `hostrules.js`, run by the device's WebView, and in the app's database | pass |
+| `IslandPersistenceTest`: a second island, an outfit and the best score survive closing and reopening the save | pass |
+| `SailingBridgeTest`: a sail asked from the page inside a real `GameView` moves the save and asks for the island screen once; a refused sail does neither | pass |
+| Demo flow, parent settings and live mode without AnkiDroid, on the restyled screens | pass |
+| AnkiDroid 2.25.3 provider gate and `revlog` check (eases 1, 2, 3, 4, 3, 1) | pass |
+| End-to-end live flow (connect, choose deck, study 3 cards, earn mission), then `revlog`: three Good reviews | pass |
+| `GameRenderTest` | loaded and reported; **ends skipped**, as on `blocky-3d-game` below |
+
+Debug artifact `mischief-island-debug-22e21e7`: `app-debug.apk`, SHA-256 `e246da3c95a18c3328a4ab4513538c664d3749ed17cf6a9bcb20b6432d3d11c0` (downloaded file matched `SHA256SUMS`). Disposable build, not the family app. The artifact before it, `mischief-island-debug-e2878ce` from [run 48205731086](https://github.com/TJ-90/undu-anki/actions/runs/48205731086) (SHA-256 `d29818dca5891c70409f654b3a3cd98c586a09c10209532a7d97c31ebe0b0392`), holds the same app code: the commit between the two adds device tests only.
+
+Screens looked at: emulator screenshots of the restyled home, question, answer, mission-ready and parent settings screens (`game-screenshots/` in `instrumentation-reports-48205731086`). The lettering is readable and fits its buttons. That emulator is 320 by 640 dp, smaller than current phones, so two rating labels wrap onto a second line and the fourth rating button needs a scroll there. The island and runner pages show the no-graphics card on the emulator. The snow island, the outfits and sailing were looked at only in desktop Chromium, on the same page the app bundles.
+
+An independent reviewer read `09ff9bb..e2878ce` and replayed the upgrade SQL: no critical or high finding. The two test gaps it named are closed in `22e21e7`. Three points were left as they are, because the game as written cannot reach them: the app stores whatever best score the page reports; a negative star count from the page counts as none collected, so the mission still pays its 10 stars, where `hostrules.js` pays nothing; and a save that names an island the catalogue no longer has shows the first island but cannot buy or place there.
+
+Not verified for this branch:
+
+- **The upgrade on a phone.** Each debug build has its own throwaway key, so the old test build has to be uninstalled first, and that erases its save. The upgrade from schema 2 to 3 has run on the Android 15 emulator (SQLite 3.44) and on desktop SQLite 3.41 and 3.54, not on Android 8 to 14. It creates, copies, drops and renames tables, which SQLite 3.18 (Android 8) supports.
+- **3D drawing, frame rate and touch on a phone**, as for `blocky-3d-game`. The snow island adds falling snow, so it draws more than the first island.
+- Everything under "Not verified" at the end of this file.
+
 ## Branch `blocky-3d-game`: 3D runner and island (2026-12-08)
 
 Verified commit: `7207d1f6a8e6cf7a909005ccc34eb42477274efe`. Later commits on the branch change only docs. Not merged to `main`.
