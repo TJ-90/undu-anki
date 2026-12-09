@@ -7,6 +7,7 @@ import com.tj90.unduanki.game.IslandSave
 import com.tj90.unduanki.island.IslandRepository
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -97,6 +98,27 @@ class SaveMigrationTest {
         val today = GameDatabase(context, databaseName = fresh)
         assertEquals(islandTables(today.readableDatabase), islandTables(helper.readableDatabase))
         today.close()
+        helper.close()
+    }
+
+    @Test fun aHalfDecoratedIslandKeepsItsSpotsAndIsStillWaitingForItsRescue() {
+        createOldSave(2).apply {
+            execSQL("INSERT INTO batches VALUES ('b1','synthetic',3,42,'easy','completed')")
+            execSQL("INSERT INTO tickets VALUES ('t1','b1',42,'easy','earned')")
+            execSQL("UPDATE island_wallet SET stars=12")
+            execSQL("INSERT INTO island_owned VALUES ('flowers'), ('lantern'), ('hammock')")
+            execSQL("INSERT INTO island_placements VALUES (2, 'lantern'), (5, 'flowers')")
+            close()
+        }
+        val helper = GameDatabase(context, databaseName = name)
+        val island = IslandRepository(helper)
+        assertEquals(
+            IslandSave(stars = 12, owned = setOf("flowers", "lantern", "hammock", "classic"), placements = mapOf("jungle" to mapOf(2 to "lantern", 5 to "flowers"))),
+            island.snapshot())
+        // The second island stays shut until this one is full, and her first win is still the rescue.
+        assertFalse(island.travel("snow"))
+        assertEquals(IslandRepository.Settlement(reward = 15, rescued = true), island.settle("t1", 5, won = true, practice = false))
+        assertEquals(setOf("jungle"), island.snapshot().rescued)
         helper.close()
     }
 
